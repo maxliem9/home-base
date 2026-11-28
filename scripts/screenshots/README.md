@@ -102,7 +102,10 @@ Voraussetzungen (verifizierte Prozedur, 2026-06-16):
    ```bash
    adb shell wm size 976x1936
    adb shell wm density 480
-   # System-Locale auf Deutsch (die README-Shots sind deutsch):
+   # System-Locale auf Deutsch (die README-Shots sind deutsch). setprop braucht root —
+   # ohne `adb root` meldet es „Failed to set property" und die Shots werden englisch
+   # (geht auf google_apis-Images, nicht auf google_play):
+   adb root
    adb shell "setprop persist.sys.locale de-DE; setprop persist.sys.language de; setprop persist.sys.country DE"
    adb shell stop && adb shell start    # Locale-Wechsel braucht einen Framework-Neustart
    ```
