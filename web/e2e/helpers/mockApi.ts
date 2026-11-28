@@ -180,6 +180,9 @@ export class MockApi {
   private nextImageUploadStatus: number | null = null
   // same one-shot forced status for the next note-attachment upload (#431).
   private nextAttachmentUploadStatus: number | null = null
+  // one-shot forced backend rejections (#632): the next request matching method (+ optional path)
+  // is answered with ErrorResponse(code, message) and the given status, without touching state.
+  private pendingFailures: { method: string; path?: string | RegExp; code: string; status: number; message: string }[] = []
   // optional gate that holds the NEXT note-image upload until releaseImageUpload()
   // is called — lets a test type into the editor *while the upload is in flight*
   // and prove the in-flight edits survive (#146 stale-draft regression).
@@ -242,6 +245,21 @@ export class MockApi {
   seedEvents(events: CalendarEvent[]): this {
     this.events = events.map((e) => ({ ...e }))
     return this
+  }
+
+  /**
+   * Reject the NEXT request with this HTTP method (and, if given, a path matching `path` — substring
+   * or RegExp) with the backend's ErrorResponse(code, message) — one-shot, state untouched (#632).
+   * E.g. `mock.failNext('PUT', 'INVALID_RECURRENCE', { path: '/todos/t1' })`.
+   */
+  failNext(method: string, code: string, opts: { path?: string | RegExp; status?: number; message?: string } = {}): this {
+    this.pendingFailures.push({ method: method.toUpperCase(), path: opts.path, code, status: opts.status ?? 400, message: opts.message ?? code })
+    return this
+  }
+
+  /** Shorthand: reject the next PUT (any path unless given) with ErrorResponse(code) (#632). */
+  failNextPut(code: string, opts: { path?: string | RegExp; status?: number; message?: string } = {}): this {
+    return this.failNext('PUT', code, opts)
   }
 
   /** Force the HTTP status of the NEXT note-attachment upload (e.g. 413/415) — one-shot (#431). */
@@ -579,6 +597,14 @@ export class MockApi {
     const url = new URL(req.url())
     const path = url.pathname
     const method = req.method()
+
+    // forced one-shot rejections (#632) — before any handler, so no state changes
+    const failIdx = this.pendingFailures.findIndex((f) =>
+      f.method === method && (f.path == null || (typeof f.path === 'string' ? path.includes(f.path) : f.path.test(path))))
+    if (failIdx >= 0) {
+      const [f] = this.pendingFailures.splice(failIdx, 1)
+      return this.json(route, { code: f.code, message: f.message }, f.status)
+    }
 
     // Auth
     if (path.endsWith('/auth/login') && method === 'POST') {
