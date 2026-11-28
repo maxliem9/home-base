@@ -1052,7 +1052,7 @@ export const en: Messages = {
     headerTitle: 'HomeBase — Calendar',
     eyebrow: 'Family calendar',
     title: 'Calendar',
-    layoutAria: 'View', // aria-label for the year/month switcher (role=tablist)
+    layoutAria: 'View', // aria-label for the year/month switcher (role=radiogroup, #641)
     layoutYear: 'Year',
     layoutMonth: 'Month',
     personFilterAria: 'Person', // aria-label for the person filter (all / one person)

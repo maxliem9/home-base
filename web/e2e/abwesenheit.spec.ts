@@ -85,18 +85,37 @@ test.describe('Abwesenheit', () => {
 
   test('switches to the month layout', async ({ page }) => {
     await open(page, seeded())
-    await page.getByRole('tab', { name: 'Monat' }).click()
+    await page.getByRole('radio', { name: 'Monat' }).click()
     await expect(page.locator('.abw-month')).toBeVisible()
     await expect(page.locator('.abw-mcell').first()).toBeVisible()
     await page.screenshot({ path: `${SHOTS}/abw-month.png`, fullPage: true })
   })
 
+  test('layout switch is a keyboard-operable radiogroup (#641)', async ({ page }) => {
+    await open(page, seeded())
+    const group = page.getByRole('radiogroup', { name: 'Ansicht' })
+    const year = group.getByRole('radio', { name: 'Jahr' })
+    const month = group.getByRole('radio', { name: 'Monat' })
+    await expect(year).toHaveAttribute('aria-checked', 'true')
+    await expect(year).toHaveAttribute('type', 'button')
+    // one tab stop: only the checked option is focusable by Tab
+    await expect(month).toHaveAttribute('tabindex', '-1')
+    await year.focus()
+    await page.keyboard.press('ArrowRight')
+    await expect(month).toHaveAttribute('aria-checked', 'true')
+    await expect(month).toBeFocused()
+    await expect(page.locator('.abw-month')).toBeVisible()
+    // wraps around
+    await page.keyboard.press('ArrowRight')
+    await expect(year).toHaveAttribute('aria-checked', 'true')
+  })
+
   test('person filter shows only one person and survives a reload', async ({ page }) => {
     await open(page, seeded())
-    const filter = page.getByRole('tablist', { name: 'Person' })
-    await filter.getByRole('tab', { name: 'Lea' }).click()
-    await expect(filter.getByRole('tab', { name: 'Lea' })).toHaveAttribute('aria-selected', 'true')
-    await expect(filter.getByRole('tab', { name: 'Alle' })).toHaveAttribute('aria-selected', 'false')
+    const filter = page.getByRole('radiogroup', { name: 'Person' })
+    await filter.getByRole('radio', { name: 'Lea' }).click()
+    await expect(filter.getByRole('radio', { name: 'Lea' })).toHaveAttribute('aria-checked', 'true')
+    await expect(filter.getByRole('radio', { name: 'Alle' })).toHaveAttribute('aria-checked', 'false')
 
     // only Lea's summary card; the year-grid tooltip no longer mentions Max
     await expect(page.locator('.abw-sumcard__name', { hasText: 'Lea' })).toBeVisible()
@@ -115,11 +134,11 @@ test.describe('Abwesenheit', () => {
     // per-viewer choice is remembered
     await page.reload()
     await page.getByRole('button', { name: 'Kalender', exact: true }).click()
-    await expect(page.getByRole('tablist', { name: 'Person' }).getByRole('tab', { name: 'Lea' })).toHaveAttribute('aria-selected', 'true')
+    await expect(page.getByRole('radiogroup', { name: 'Person' }).getByRole('radio', { name: 'Lea' })).toHaveAttribute('aria-checked', 'true')
     await expect(page.locator('.abw-sumcard')).toHaveCount(1)
 
     // "Alle" brings both back
-    await page.getByRole('tablist', { name: 'Person' }).getByRole('tab', { name: 'Alle' }).click()
+    await page.getByRole('radiogroup', { name: 'Person' }).getByRole('radio', { name: 'Alle' }).click()
     await expect(page.locator('.abw-sumcard')).toHaveCount(2)
   })
 
@@ -167,7 +186,7 @@ test.describe('Abwesenheit', () => {
     await expect(cell.locator('.abw-rcell__half')).toBeVisible()
 
     // Month view (December): the chip shows the ½-prefixed holiday name for each person.
-    await page.getByRole('tab', { name: 'Monat' }).click()
+    await page.getByRole('radio', { name: 'Monat' }).click()
     for (let i = 0; i < 6; i++) await page.getByRole('button', { name: 'Nächster Monat' }).click()
     await expect(page.locator('.abw-mchip__txt', { hasText: '½ Heiligabend' }).first()).toBeVisible()
   })
