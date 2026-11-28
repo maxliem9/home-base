@@ -128,13 +128,13 @@ test.describe('Settings — Konto (#100)', () => {
 
     // picking "Dunkel" PUTs the pref and flips the document immediately
     const reqP = page.waitForRequest((r) => r.url().endsWith('/user-prefs/theme') && r.method() === 'PUT')
-    await body.getByRole('tab', { name: 'Dunkel', exact: true }).click()
+    await body.getByRole('radio', { name: 'Dunkel', exact: true }).click()
     expect((await reqP).postDataJSON()).toEqual({ value: 'dark' })
     await expect(html).toHaveAttribute('data-theme', 'dark')
 
     // switching back to "Hell" persists + applies again
     const reqP2 = page.waitForRequest((r) => r.url().endsWith('/user-prefs/theme') && r.method() === 'PUT')
-    await body.getByRole('tab', { name: 'Hell', exact: true }).click()
+    await body.getByRole('radio', { name: 'Hell', exact: true }).click()
     expect((await reqP2).postDataJSON()).toEqual({ value: 'light' })
     await expect(html).toHaveAttribute('data-theme', 'light')
   })
@@ -204,7 +204,7 @@ test.describe('Settings — Konto (#100)', () => {
     await expect(page.locator('html')).toHaveAttribute('lang', 'de')
 
     // Switching to "Englisch" re-renders every consumer live (no reload).
-    await body.getByRole('tab', { name: 'Englisch', exact: true }).click()
+    await body.getByRole('radio', { name: 'Englisch', exact: true }).click()
     await expect(body.getByRole('heading', { name: 'Language' })).toBeVisible()
     await expect(page.locator('.hb-sidebar').getByRole('button', { name: 'Tasks' })).toBeVisible()
     // …and the lang attribute follows the switch (#208).

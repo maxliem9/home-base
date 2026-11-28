@@ -1055,7 +1055,7 @@ export const de = {
     headerTitle: 'HomeBase — Kalender',
     eyebrow: 'Familienkalender',
     title: 'Kalender',
-    layoutAria: 'Ansicht', // aria-label des Jahr/Monat-Umschalters (role=tablist)
+    layoutAria: 'Ansicht', // aria-label des Jahr/Monat-Umschalters (role=radiogroup, #641)
     layoutYear: 'Jahr',
     layoutMonth: 'Monat',
     personFilterAria: 'Person', // aria-label des Personen-Filters (Alle / eine Person)

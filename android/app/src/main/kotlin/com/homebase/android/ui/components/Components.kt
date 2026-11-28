@@ -48,6 +48,9 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -574,7 +577,8 @@ fun HbSegmented(
             .fillMaxWidth()
             .clip(HbPill)
             .background(Hb.surface2, HbPill)
-            .padding(4.dp),
+            .padding(4.dp)
+            .selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         options.forEachIndexed { i, label ->
@@ -584,7 +588,8 @@ fun HbSegmented(
                     .weight(1f)
                     .clip(HbPill)
                     .then(if (active) Modifier.shadow(1.dp, HbPill, clip = false).background(Hb.surface, HbPill) else Modifier)
-                    .clickable { onSelect(i) }
+                    // #641: TalkBack announces the role + which option is selected
+                    .selectable(selected = active, role = Role.Tab) { onSelect(i) }
                     .padding(horizontal = 14.dp, vertical = 9.dp),
                 horizontalArrangement = Arrangement.spacedBy(7.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically,
@@ -594,6 +599,10 @@ fun HbSegmented(
                     label,
                     style = HbType.meta.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
                     color = if (active) Hb.ink else Hb.ink2,
+                    // long names (person filter) shorten instead of wrapping on narrow phones (#641)
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false),
                 )
             }
         }
