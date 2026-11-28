@@ -234,6 +234,35 @@ test.describe('Todos', () => {
     expect(JSON.parse((await put).postData() ?? '{}').dueDate).toBe('2026-06-27')
   })
 
+  test('a rejected quick-edit save shows the backend error and keeps the old date (#632)', async ({ page }) => {
+    const mock = new MockApi(
+      [todo({ id: 't1', title: 'Termin', status: 'PLANNED', dueDate: '2026-06-20', listId: 'l1' })],
+      [HAUSHALT],
+    ).failNextPut('INVALID_RECURRENCE', { path: '/todos/t1' })
+    await openApp(page, mock, TOKEN, PINNED)
+
+    const row = page.locator('.hb-row', { hasText: 'Termin' })
+    const badge = row.locator('.hb-row__chip').first()
+    const before = await badge.innerText()
+    await badge.click()
+    const modal = page.locator('.hb-modal')
+    await modal.locator('input[type="date"]').fill('2026-06-25')
+    const put = page.waitForResponse((r) => /\/todos\/t1$/.test(r.url()) && r.request().method() === 'PUT')
+    await modal.getByRole('button', { name: 'Speichern' }).click()
+    expect((await put).status()).toBe(400)
+
+    // the backend code is translated into the error toast; the editor stays open, nothing was saved
+    await expect(page.locator('.hb-toast--error')).toContainText('Ungültige Wiederholung')
+    await expect(modal).toBeVisible()
+    await expect(badge).toHaveText(before)
+
+    // one-shot: the retry goes through
+    const retry = page.waitForResponse((r) => /\/todos\/t1$/.test(r.url()) && r.request().method() === 'PUT')
+    await modal.getByRole('button', { name: 'Speichern' }).click()
+    expect((await retry).status()).toBe(200)
+    await expect(modal).toBeHidden()
+  })
+
   test('plans a todo with a due time and shows it on the row badge (#429)', async ({ page }) => {
     const mock = new MockApi([todo({ id: 't1', title: 'Zahnarzt', listId: 'l1' })], [HAUSHALT])
     await openApp(page, mock)
