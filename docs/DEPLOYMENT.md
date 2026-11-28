@@ -643,12 +643,12 @@ the lockout.
 
 Restart with `sudo ./scripts/deploy.sh` (or `docker compose up -d`).
 
-> **Expect `deploy.sh` to end with "health check FAILED".** It curls
-> `https://<DOMAIN>/…` **from the NAS**. By default the Synology Tailscale package
-> runs in userspace-networking mode, so the NAS's own processes can't reach its
-> tailnet address. The containers are fine; `up -d` already ran. Verify locally
-> instead: `curl -fsS http://localhost:3000/api/v1/health`. (Blanking `DOMAIN` to
-> skip the check isn't an option, since it also pins CORS.)
+> **Set `HEALTH_URL=http://localhost:3000/api/v1/health` in `.env`.** Otherwise
+> `deploy.sh` curls `https://<DOMAIN>/…` **from the NAS** and ends with "health check
+> FAILED": by default the Synology Tailscale package runs in userspace-networking mode,
+> so the NAS's own processes can't reach its tailnet address (the containers are fine;
+> `up -d` already ran). `HEALTH_URL` replaces only the health-check target — `DOMAIN`
+> keeps pinning CORS, so don't blank it.
 
 ### 12d. Clients
 
