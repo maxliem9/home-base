@@ -43,13 +43,18 @@ echo
 # skip branch below, so swallow the no-match.
 DOMAIN="$(grep -E '^DOMAIN=' .env 2>/dev/null | head -n1 | cut -d= -f2- || true)"
 DOMAIN="${DOMAIN%/}"   # tolerate a trailing slash
-if [[ -z "$DOMAIN" ]]; then
-  echo "⚠ DOMAIN not set in .env — skipping health check."
-  echo "✓ done. Verify manually:  curl -sk https://<your-domain>/api/v1/health"
-  exit 0
+# Optional override (#648): a host that can't reach its own public/tailnet address (Synology
+# Tailscale in userspace-networking mode) checks e.g. http://localhost:3000/api/v1/health instead.
+HEALTH_URL="$(grep -E '^HEALTH_URL=' .env 2>/dev/null | head -n1 | cut -d= -f2- || true)"
+if [[ -z "$HEALTH_URL" ]]; then
+  if [[ -z "$DOMAIN" ]]; then
+    echo "⚠ DOMAIN not set in .env — skipping health check."
+    echo "✓ done. Verify manually:  curl -sk https://<your-domain>/api/v1/health"
+    exit 0
+  fi
+  HEALTH_URL="https://$DOMAIN/api/v1/health"
 fi
 
-HEALTH_URL="https://$DOMAIN/api/v1/health"
 echo "↳ checking health at $HEALTH_URL …"
 # Retry: a cold backend needs time to boot — JVM start + Flyway migrations against
 # the freshly-healthy Postgres, which on a first run can take the better part of a
