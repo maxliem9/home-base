@@ -121,3 +121,8 @@ Todo-Liste. Kein Google-Dienst, kein Server-Kanal, kein Extra-Endpunkt.
       schaltet — die erste Zurück-Geste führt also dorthin zurück, wo der Nutzer war (z. B.
       Einkauf), statt aus der App. Stand er schon auf Aufgaben, gibt es nichts zu merken; ein
       zweiter Tap, bevor die Umlenkung verbraucht ist, behält den ersten Ursprung.
+    - Die Umlenkung gilt nur **von Aufgaben aus** und verfällt, sobald der Nutzer Aufgaben verlässt
+      (egal wohin) — eine gemerkte Route darf nicht Stunden später zuschlagen. Logout verwirft sie;
+      mit ihr wird auch der Deep-Link als erledigt markiert (keine erneute Teleportation nach einer
+      Rotation). Einstellungen sind ein Overlay, keine Route: war es offen, landet Zurück auf der
+      Route darunter.

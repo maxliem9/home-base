@@ -213,7 +213,11 @@ class MainActivity : AppCompatActivity() {
                 // from the freshly loaded todo list.
                 val loggedIn = authState is AuthState.LoggedIn
                 LaunchedEffect(loggedIn) {
-                    if (!loggedIn) container.reminderScheduler.cancelAll()
+                    if (!loggedIn) {
+                        container.reminderScheduler.cancelAll()
+                        // a pending back redirect belongs to the session, too (#624 review)
+                        deepLinkBackTo = null
+                    }
                 }
 
                 when (val s = authState) {
@@ -435,7 +439,12 @@ class MainActivity : AppCompatActivity() {
             route = route,
             overlayOpen = drawerOpen || moreOpen || settingsOpen,
             onBack = { route = it },
-            onDone = { deepLinkBackTo = null },
+            onDone = {
+                deepLinkBackTo = null
+                // the user has left Aufgaben: the link is spent too, so a rotation inside its wait
+                // window can't re-run the effect, teleport back and re-arm (#624 review)
+                deepLink?.let(::consumeDeepLink)
+            },
         )
 
         // Make the per-user avatar-hue overrides available to every HbAvatar below (Teil von #100).
@@ -725,9 +734,10 @@ internal fun LogoutTeardownEffect(loggedIn: Boolean, viewModelStore: ViewModelSt
  * **eine** Activity und navigiert über `route`-State, ein synthetischer Back-Stack hilft nicht —
  * also wird der erste Zurück-Druck **in-app** umgelenkt.
  *
- * Genau einmal: sobald [target] **wieder** erreicht ist — über diese Umlenkung oder weil der Nutzer
- * selbst dorthin navigiert hat — meldet [onDone] die Schuld als beglichen und Zurück verhält sich
- * wieder normal. „Wieder" ist der Knackpunkt: beim Cold-Start startet die Route auf `HEUTE` und der
+ * Genau einmal und nur vom Deep-Link-Ziel [via] (Aufgaben) aus: sobald der Nutzer Aufgaben
+ * verlässt — über diese Umlenkung, per Hand zum [target] oder irgendwohin sonst — meldet [onDone] die
+ * Schuld als beglichen und Zurück verhält sich wieder normal (#624-Review: eine gemerkte Route darf
+ * nicht Stunden später zuschlagen). „Wieder" ist der Knackpunkt: beim Cold-Start startet die Route auf `HEUTE` und der
  * Deep-Link-Effekt schaltet erst *danach* auf Aufgaben. Würde schon das bloße „Route ist das Ziel"
  * die Schuld tilgen, wäre sie beglichen, bevor der Nutzer Aufgaben überhaupt sieht. Deshalb zählt
  * erst der Übergang: einmal weg vom Ziel, dann zurück.
@@ -746,15 +756,18 @@ internal fun DeepLinkBack(
     overlayOpen: Boolean,
     onBack: (HbRoute) -> Unit,
     onDone: () -> Unit,
+    via: HbRoute = HbRoute.AUFGABEN,
 ) {
     // Überlebt die Rotation mit, sonst begänne die Übergangserkennung von vorn und die Schuld bliebe
     // für den Rest der Sitzung offen. Je Ziel neu, damit ein neuer Tap nicht mit dem alten Stand startet.
-    var leftTarget by rememberSaveable(target) { mutableStateOf(false) }
+    var reachedVia by rememberSaveable(target) { mutableStateOf(false) }
     LaunchedEffect(target, route) {
         if (target == null) return@LaunchedEffect
-        if (route != target) leftTarget = true else if (leftTarget) onDone()
+        // Erst wer auf [via] angekommen ist und es wieder verlässt — zum Ziel oder irgendwohin sonst
+        // (#624-Review: sonst spränge ein Zurück Stunden später auf die alte Route) —, tilgt die Schuld.
+        if (route == via) reachedVia = true else if (reachedVia) onDone()
     }
-    // Auf dem Ziel ist nichts umzulenken — ein dort verschluckter Zurück-Druck wäre wirkungslos und
-    // fühlte sich wie eine hängende App an.
-    BackHandler(enabled = target != null && route != target && !overlayOpen) { target?.let(onBack) }
+    // Nur vom Deep-Link-Ziel aus ([via]) umlenken — auf dem Ziel selbst wäre ein verschluckter
+    // Zurück-Druck wirkungslos und fühlte sich wie eine hängende App an.
+    BackHandler(enabled = target != null && route == via && !overlayOpen) { target?.let(onBack) }
 }

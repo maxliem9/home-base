@@ -194,4 +194,18 @@ class DeepLinkBackTest {
         assertEquals("already back at Zeit once → no redirect", HbRoute.HEUTE, route)
         assertEquals(1, fellThrough)
     }
+
+    @Test
+    fun `leaving Aufgaben for another route spends the redirect (#624 review)`() {
+        target = HbRoute.EINKAUF
+        host()
+
+        // Aufgaben → Zeit by hand: the remembered Einkauf must not strike later
+        composeRule.runOnUiThread { route = HbRoute.ZEIT }
+        composeRule.waitForIdle()
+        pressBack()
+        assertEquals(HbRoute.ZEIT, route)
+        assertEquals(1, fellThrough)
+        assertEquals(null, target)
+    }
 }
