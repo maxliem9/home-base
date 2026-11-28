@@ -571,6 +571,9 @@ fun HbSegmented(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
     leadingIcons: List<ImageVector?> = emptyList(),
+    // 1 ⇒ long labels shorten with an ellipsis instead of wrapping (person filter, #641). Default keeps
+    // wrapping: short fixed labels like the 4-way recurrence row stay readable on narrow phones.
+    maxLines: Int = Int.MAX_VALUE,
 ) {
     Row(
         modifier
@@ -599,8 +602,7 @@ fun HbSegmented(
                     label,
                     style = HbType.meta.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
                     color = if (active) Hb.ink else Hb.ink2,
-                    // long names (person filter) shorten instead of wrapping on narrow phones (#641)
-                    maxLines = 1,
+                    maxLines = maxLines,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false),
                 )

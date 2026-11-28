@@ -152,6 +152,7 @@ fun AbwesenheitScreen(viewModel: AbsenceViewModel, onOpenDrawer: () -> Unit) {
                     selectedIndex = filterOptions.indexOf(visibleIds.singleOrNull()),
                     onSelect = { viewModel.setPersonFilter(filterOptions[it]) },
                     modifier = Modifier.padding(horizontal = 18.dp),
+                    maxLines = 1, // long names ellipsize instead of wrapping (#641)
                 )
             }
 

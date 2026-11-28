@@ -29,7 +29,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** #641: HbSegmented exposes tab role + selected state to TalkBack and keeps long labels on one line. */
+/** #641: HbSegmented exposes tab role + selected state to TalkBack and keeps long labels on one line when asked (maxLines = 1, person filter). */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE) // real text measuring, so a too-long label actually overflows
 @Config(sdk = [34], application = Application::class, qualifiers = "w400dp-h800dp-mdpi")
@@ -48,6 +48,7 @@ class HbSegmentedTest {
                 selectedIndex = selected,
                 onSelect = { selected = it },
                 modifier = Modifier.width(320.dp),
+                maxLines = 1,
             )
         }
     }
