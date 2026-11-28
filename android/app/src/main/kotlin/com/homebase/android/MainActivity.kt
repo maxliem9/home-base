@@ -108,7 +108,7 @@ private const val DEEP_LINK_WAIT_MS = 15_000L
 private const val STATE_HANDLED_TODO_ID = "handled_todo_id"
 
 /** `onSaveInstanceState` key for the pending „Zurück führt einmalig auf Heute"-Umlenkung (#622). */
-private const val STATE_BACK_TO_HEUTE = "back_to_heute"
+private const val STATE_DEEP_LINK_BACK_TO = "deep_link_back_to"
 
 /**
  * The deep-link todo id of a reminder-notification intent, or null for a plain app start. Top-level
@@ -154,21 +154,21 @@ class MainActivity : AppCompatActivity() {
     private var handledTodoId: String? = null
 
     /**
-     * True while a **Cold-Start aus der Notification** still owes the user one back press onto
-     * „Heute" (#622). Tapping a reminder with the app not running creates the task *at* the deep-link
-     * target, so there is nothing behind it: closing the edit sheet and pressing Zurück would leave
-     * the app. A synthetic back stack ([androidx.core.app.TaskStackBuilder]) is no help here — HomeBase
-     * is a single-Activity app that routes over `route`-State, so a synthetic stack would only put a
-     * second MainActivity behind this one. Instead the first system back is redirected in-app, see
-     * [DeepLinkBackToHeute]. Only armed when this instance was *created* by the tap — a tap on the
-     * already-running app (`onNewIntent`) is left alone: we only compensate for an entry we made.
+     * The route the first system back still owes the user after a reminder tap took them to Aufgaben,
+     * or null (#622, #624). HomeBase is a single-Activity app that routes over `route`-State, so there
+     * is no back stack to return through; a synthetic one ([androidx.core.app.TaskStackBuilder]) would
+     * only stack a second MainActivity. Instead the first back is redirected in-app, see [DeepLinkBack]:
+     * - **Cold-Start aus der Notification** (#622): the task was created *at* the deep-link target,
+     *   nothing behind it ⇒ back lands on „Heute" (armed in [onCreate]).
+     * - **App läuft bereits** (#624): the tap teleported the user away from where they were ⇒ back
+     *   returns to that route (armed by the deep-link effect in MainScaffold, which knows the route).
      */
-    private var backToHeutePending by mutableStateOf(false)
+    private var deepLinkBackTo by mutableStateOf<HbRoute?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         handledTodoId = savedInstanceState?.getString(STATE_HANDLED_TODO_ID)
-        backToHeutePending = savedInstanceState?.getBoolean(STATE_BACK_TO_HEUTE) ?: false
+        deepLinkBackTo = savedInstanceState?.getString(STATE_DEEP_LINK_BACK_TO)?.let { n -> HbRoute.entries.find { it.name == n } }
         todoIdFrom(intent)?.takeIf { it != handledTodoId }?.let {
             deepLink = TodoDeepLink(it, deepLinkSeq++)
             // A *fresh* instance carrying the tap (savedInstanceState == null) ⇒ the task was created
@@ -177,7 +177,7 @@ class MainActivity : AppCompatActivity() {
             // the same intent and would otherwise re-arm a redirect the user has already spent —
             // there the saved value above is the truth. (`isTaskRoot` would not tell the two apart:
             // in a single-Activity app it is true in either case.)
-            if (savedInstanceState == null) backToHeutePending = true
+            if (savedInstanceState == null) deepLinkBackTo = HbRoute.HEUTE
         }
         enableEdgeToEdge()
         setContent {
@@ -243,7 +243,7 @@ class MainActivity : AppCompatActivity() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putString(STATE_HANDLED_TODO_ID, handledTodoId)
-        outState.putBoolean(STATE_BACK_TO_HEUTE, backToHeutePending)
+        outState.putString(STATE_DEEP_LINK_BACK_TO, deepLinkBackTo?.name)
     }
 
     /**
@@ -414,6 +414,10 @@ class MainActivity : AppCompatActivity() {
             drawerOpen = false
             moreOpen = false
             settingsOpen = false
+            // #624: remember where a tap on the running app came from, so the first back returns there.
+            // A cold start already owes „Heute"; a repeat tap keeps the first origin; on Aufgaben itself
+            // there is nothing to return to. (A re-run after rotation sees route == AUFGABEN.)
+            if (deepLinkBackTo == null && route != HbRoute.AUFGABEN) deepLinkBackTo = route
             route = HbRoute.AUFGABEN
             delay(DEEP_LINK_WAIT_MS)
             consumeDeepLink(link)
@@ -422,15 +426,16 @@ class MainActivity : AppCompatActivity() {
         BackHandler(enabled = drawerOpen) { drawerOpen = false }
         BackHandler(enabled = moreOpen) { moreOpen = false }
 
-        // Cold-Start aus einer Reminder-Notification: die erste Zurück-Geste landet auf „Heute"
-        // statt aus der App zu führen (#622). Muss VOR dem Screen komponiert werden, damit dessen
-        // eigene Handler (Edit-Sheet, Overlays) den Zurück-Druck zuerst bekommen.
-        DeepLinkBackToHeute(
-            pending = backToHeutePending,
+        // Nach einem Reminder-Tap: die erste Zurück-Geste landet auf „Heute" (Cold-Start, #622) bzw.
+        // dort, wo der Nutzer vorher war (laufende App, #624), statt aus der App zu führen. Muss VOR
+        // dem Screen komponiert werden, damit dessen eigene Handler (Edit-Sheet, Overlays) den
+        // Zurück-Druck zuerst bekommen.
+        DeepLinkBack(
+            target = deepLinkBackTo,
             route = route,
             overlayOpen = drawerOpen || moreOpen || settingsOpen,
-            onBackToHeute = { route = HbRoute.HEUTE },
-            onDone = { backToHeutePending = false },
+            onBack = { route = it },
+            onDone = { deepLinkBackTo = null },
         )
 
         // Make the per-user avatar-hue overrides available to every HbAvatar below (Teil von #100).
@@ -711,21 +716,21 @@ internal fun LogoutTeardownEffect(loggedIn: Boolean, viewModelStore: ViewModelSt
 }
 
 /**
- * The one-shot „Zurück führt auf Heute"-Umlenkung nach einem Notification-Cold-Start (#622).
+ * Die one-shot Zurück-Umlenkung nach einem Reminder-Tap (#622, #624): die erste System-Zurück-Geste
+ * führt auf [target] statt aus der App.
  *
- * Nach einem Tap auf die Reminder-Notification bei **nicht laufender App** entsteht der Task direkt
- * am Deep-Link-Ziel (Aufgaben + Edit-Sheet). Hinter ihm liegt nichts, das System-Zurück würde die App
- * verlassen. Ein synthetischer Back-Stack hilft nicht: HomeBase hat genau **eine** Activity und
- * navigiert über `route`-State — ein `TaskStackBuilder` würde nur eine zweite MainActivity
- * dahinterstapeln. Also wird der erste Zurück-Druck stattdessen **in-app** umgelenkt.
+ * Nach einem Tap auf die Reminder-Notification landet der Nutzer auf Aufgaben + Edit-Sheet. Bei
+ * **nicht laufender App** (Cold-Start) liegt dahinter nichts ⇒ [target] = „Heute"; bei **laufender
+ * App** wurde er von seiner bisherigen Route weggeholt ⇒ [target] = diese Route. HomeBase hat genau
+ * **eine** Activity und navigiert über `route`-State, ein synthetischer Back-Stack hilft nicht —
+ * also wird der erste Zurück-Druck **in-app** umgelenkt.
  *
- * Genau einmal: sobald „Heute" **wieder** erreicht ist — egal ob über diese Umlenkung oder weil der
- * Nutzer selbst dorthin navigiert hat — meldet [onDone] die Schuld als beglichen und Zurück verlässt
- * die App wieder normal. „Wieder" ist hier der Knackpunkt: die Route startet auf `HEUTE` und der
- * Deep-Link-Effekt schaltet erst *danach* auf Aufgaben. Würde schon das bloße „Route ist HEUTE" die
- * Schuld tilgen, wäre sie beim Cold-Start beglichen, bevor der Nutzer den Aufgaben-Screen überhaupt
- * sieht — der Handler ginge nie an. Deshalb zählt erst der Übergang: einmal weg von „Heute", dann
- * zurück.
+ * Genau einmal: sobald [target] **wieder** erreicht ist — über diese Umlenkung oder weil der Nutzer
+ * selbst dorthin navigiert hat — meldet [onDone] die Schuld als beglichen und Zurück verhält sich
+ * wieder normal. „Wieder" ist der Knackpunkt: beim Cold-Start startet die Route auf `HEUTE` und der
+ * Deep-Link-Effekt schaltet erst *danach* auf Aufgaben. Würde schon das bloße „Route ist das Ziel"
+ * die Schuld tilgen, wäre sie beglichen, bevor der Nutzer Aufgaben überhaupt sieht. Deshalb zählt
+ * erst der Übergang: einmal weg vom Ziel, dann zurück.
  *
  * Der Handler ist deaktiviert, solange ein Overlay (Drawer/„Mehr"/Einstellungen) offen ist: eine
  * unsichtbare Umlenkung hinter einem Overlay wäre schlechte UX, und Drawer/„Mehr" registrieren ihre
@@ -735,21 +740,21 @@ internal fun LogoutTeardownEffect(loggedIn: Boolean, viewModelStore: ViewModelSt
  * Ausgelagert aus MainActivity, damit die Regel über eine echte Composition testbar ist.
  */
 @Composable
-internal fun DeepLinkBackToHeute(
-    pending: Boolean,
+internal fun DeepLinkBack(
+    target: HbRoute?,
     route: HbRoute,
     overlayOpen: Boolean,
-    onBackToHeute: () -> Unit,
+    onBack: (HbRoute) -> Unit,
     onDone: () -> Unit,
 ) {
     // Überlebt die Rotation mit, sonst begänne die Übergangserkennung von vorn und die Schuld bliebe
-    // für den Rest der Sitzung offen.
-    var leftHeute by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(pending, route) {
-        if (!pending) return@LaunchedEffect
-        if (route != HbRoute.HEUTE) leftHeute = true else if (leftHeute) onDone()
+    // für den Rest der Sitzung offen. Je Ziel neu, damit ein neuer Tap nicht mit dem alten Stand startet.
+    var leftTarget by rememberSaveable(target) { mutableStateOf(false) }
+    LaunchedEffect(target, route) {
+        if (target == null) return@LaunchedEffect
+        if (route != target) leftTarget = true else if (leftTarget) onDone()
     }
-    // Auf „Heute" ist nichts umzulenken — ein dort verschluckter Zurück-Druck wäre wirkungslos und
+    // Auf dem Ziel ist nichts umzulenken — ein dort verschluckter Zurück-Druck wäre wirkungslos und
     // fühlte sich wie eine hängende App an.
-    BackHandler(enabled = pending && route != HbRoute.HEUTE && !overlayOpen) { onBackToHeute() }
+    BackHandler(enabled = target != null && route != target && !overlayOpen) { target?.let(onBack) }
 }
