@@ -66,6 +66,13 @@ jobs:
               - 'web/src/components/shoppingCategories.tsx'
               - 'android/app/src/main/kotlin/com/homebase/android/ui/shopping/ShoppingIcons.kt'
               - 'scripts/check-icon-map-parity.mjs'
+              # App-Icon-PNGs + SVG-Quellen + ihr Existenz-/Größen-Guard (#637).
+              - 'web/public/*.svg'
+              - 'web/public/*.png'
+              - 'android/app/src/main/res/mipmap-*/**'
+              - 'scripts/icon-targets.mjs'
+              - 'scripts/check-icon-pngs.mjs'
+              - 'scripts/render-icons.mjs'
               - '.github/workflows/ci.yml'
             migrations:
               # Flyway-Migrationsverzeichnis + sein Kollisions-Guard.
@@ -128,6 +135,11 @@ jobs:
 
       - name: Check icon-map parity
         run: node scripts/check-icon-map-parity.mjs
+
+      # Gerenderte App-Icons (#637): jedes Ziel aus scripts/icon-targets.mjs existiert und hat
+      # die deklarierte Kantenlänge. Gleicher billiger Node-Check, daher am selben Job.
+      - name: Check app-icon PNGs
+        run: node scripts/check-icon-pngs.mjs
 
   migration-version-guard:
     name: Flyway migration-version guard
