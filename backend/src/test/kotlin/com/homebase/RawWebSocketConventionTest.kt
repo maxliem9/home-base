@@ -15,12 +15,14 @@ import kotlin.test.assertTrue
  */
 class RawWebSocketConventionTest {
 
-    /** `webSocket(` als Aufruf — nicht `webSocketRaw`/`listenerWebSocket(`/`WebSockets` und nicht in Kommentaren. */
-    private val rawCall = Regex("""(?<![\w.])webSocket\s*\(""")
+    /** `webSocket(` als Aufruf, auch qualifiziert (`route.webSocket(`) — nicht `listenerWebSocket(`/`webSocketSession`/`WebSockets`, nicht in Kommentaren. */
+    private val rawCall = Regex("""(?<!\w)webSocket\s*\(""")
+    /** Zeilenkommentar-Start — nicht das `//` in `http://…`-Literalen. */
+    private val lineComment = Regex("""(?<!:)//""")
 
     private fun offendingLines(source: String): List<Int> =
         source.lines().mapIndexedNotNull { i, line ->
-            val code = line.substringBefore("//").trimStart()
+            val code = line.split(lineComment, limit = 2).first().trimStart()
             if (code.startsWith("*") || code.startsWith("/*")) null
             else if (rawCall.containsMatchIn(code)) i + 1 else null
         }
@@ -68,8 +70,9 @@ class RawWebSocketConventionTest {
             /** `webSocket("/ws/X"){ … }` in KDoc */
              * webSocket("/ws/inside-block-comment")
             val s = webSocketSession()
-            client.webSocket("/ws/client") { }
+            routing { route.webSocket("/ws/qualified") { } }
+            val u = "http://x"; webSocket("/ws/after-url") { }
         """.trimIndent()
-        assertEquals(listOf(1, 2, 3), offendingLines(src))
+        assertEquals(listOf(1, 2, 3, 10, 11), offendingLines(src))
     }
 }
