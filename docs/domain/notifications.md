@@ -97,14 +97,14 @@ Todo-Liste. Kein Google-Dienst, kein Server-Kanal, kein Extra-Endpunkt.
     explizites `handledTodoId` in `onSaveInstanceState` — nicht per `removeExtra`/`setIntent`: nach
     Prozesstod wird der ursprüngliche Intent unverändert erneut zugestellt und würde das Todo sonst
     Tage später wieder öffnen. Bei ausgeloggter App wartet der Link bis nach dem Login.
-  - **Zurück nach Cold-Start (#622):** Kein synthetischer Back-Stack (`TaskStackBuilder`) — HomeBase
+  - **Zurück nach einem Reminder-Tap (#622, #624):** Kein synthetischer Back-Stack (`TaskStackBuilder`) — HomeBase
     hat genau **eine** Activity und navigiert über `route`-State, ein synthetischer Stack würde nur
     eine zweite MainActivity dahinterstapeln. Stattdessen wird der Zurück-Druck **in-app umgelenkt**:
     Wurde die Activity *vom* Notification-Tap erzeugt (`onCreate` mit Deep-Link-Intent **und**
-    `savedInstanceState == null` ⇒ `backToHeutePending`, über `onSaveInstanceState` rotations-/
+    `savedInstanceState == null` ⇒ `deepLinkBackTo = HEUTE`, über `onSaveInstanceState` rotations-/
     prozessfest), landet die erste Zurück-Geste auf „Heute" statt aus der App zu führen; danach
-    verhält sich Zurück wieder normal (`DeepLinkBackToHeute`).
-    - „Danach" heißt: sobald „Heute" **wieder** erreicht ist — der Übergang zählt, nicht der
+    verhält sich Zurück wieder normal (`DeepLinkBack`).
+    - „Danach" heißt: sobald das Ziel **wieder** erreicht ist — der Übergang zählt, nicht der
       Zustand. Die Route startet auf `HEUTE` und der Deep-Link-Effekt schaltet erst danach auf
       Aufgaben; ein Tilgen schon beim bloßen „Route ist HEUTE" hätte die Umlenkung beim Cold-Start
       verbraucht, bevor der Nutzer den Aufgaben-Screen sieht (der Handler ginge nie an).
@@ -116,8 +116,13 @@ Todo-Liste. Kein Google-Dienst, kein Server-Kanal, kein Extra-Endpunkt.
       unsichtbare Umlenkung hinter einem Overlay wäre schlechte UX, und Drawer/„Mehr" registrieren
       ihre Handler zusätzlich *früher* und verlören sonst das Prioritätsrennen. Einstellungen und
       das Edit-Sheet werden später komponiert und gewinnen ohnehin.
-    - Ein Tap auf die **laufende** App (`onNewIntent`) setzt die Umlenkung **nicht**: kompensiert
-      wird nur ein Einstieg, den wir selbst erzeugt haben — das Zurück-Verhalten einer bestehenden
-      Sitzung bleibt unangetastet. (Auch dort führt Zurück aus der App; einen In-App-Back-Stack hat
-      HomeBase generell nicht. Ob der Sprung aus der laufenden App ebenfalls eine Rückkehr auf die
-      vorherige Route verdient → #624.)
+    - Ein Tap auf die **laufende** App (`onNewIntent`, #624) merkt sich die bisherige Route: der
+      Deep-Link-Effekt in `MainScaffold` setzt `deepLinkBackTo = route`, bevor er auf Aufgaben
+      schaltet — die erste Zurück-Geste führt also dorthin zurück, wo der Nutzer war (z. B.
+      Einkauf), statt aus der App. Stand er schon auf Aufgaben, gibt es nichts zu merken; ein
+      zweiter Tap, bevor die Umlenkung verbraucht ist, behält den ersten Ursprung.
+    - Die Umlenkung gilt nur **von Aufgaben aus** und verfällt, sobald der Nutzer Aufgaben verlässt
+      (egal wohin) — eine gemerkte Route darf nicht Stunden später zuschlagen. Logout verwirft sie;
+      mit ihr wird auch der Deep-Link als erledigt markiert (keine erneute Teleportation nach einer
+      Rotation). Einstellungen sind ein Overlay, keine Route: war es offen, landet Zurück auf der
+      Route darunter.

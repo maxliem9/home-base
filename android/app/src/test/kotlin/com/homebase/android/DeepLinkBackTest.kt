@@ -19,7 +19,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * Drives the notification-cold-start back rule ([DeepLinkBackToHeute], #622) over a real composition:
+ * Drives the reminder-tap back rule ([DeepLinkBack], #622/#624) over a real composition:
  * after a reminder tap started the app, the *first* system back must land on „Heute" instead of
  * leaving the app — and exactly once, so the next back exits as usual.
  *
@@ -29,12 +29,13 @@ import org.robolectric.annotation.Config
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], application = Application::class)
-class DeepLinkBackToHeuteTest {
+class DeepLinkBackTest {
 
     @get:Rule
     val composeRule = createAndroidComposeRule<ComponentActivity>()
 
-    private var pending by mutableStateOf(true)
+    /** Cold start owes „Heute" (#622); a tap on the running app owes its origin (#624). */
+    private var target by mutableStateOf<HbRoute?>(HbRoute.HEUTE)
     private var route by mutableStateOf(HbRoute.AUFGABEN)
     private var overlayOpen by mutableStateOf(false)
 
@@ -61,12 +62,12 @@ class DeepLinkBackToHeuteTest {
      */
     private fun host(prelude: @Composable () -> Unit = {}) = composeRule.setContent {
         prelude()
-        DeepLinkBackToHeute(
-            pending = pending,
+        DeepLinkBack(
+            target = target,
             route = route,
             overlayOpen = overlayOpen,
-            onBackToHeute = { route = HbRoute.HEUTE },
-            onDone = { pending = false },
+            onBack = { route = it },
+            onDone = { target = null },
         )
     }
 
@@ -113,7 +114,7 @@ class DeepLinkBackToHeuteTest {
 
     @Test
     fun `a plain app start is never redirected`() {
-        pending = false
+        target = null
         host()
 
         pressBack()
@@ -152,5 +153,59 @@ class DeepLinkBackToHeuteTest {
         pressBack()
         assertEquals("already been to Heute → no second redirect", HbRoute.EINKAUF, route)
         assertEquals(1, fellThrough)
+    }
+
+    // ── #624: tap on the already-running app ─────────────────────────────────────────────────────
+
+    @Test
+    fun `a tap on the running app returns to the previous route, then back exits`() {
+        // the user was in Einkauf; the deep-link effect remembers it and switches to Aufgaben
+        target = null
+        route = HbRoute.EINKAUF
+        host(prelude = {
+            LaunchedEffect(Unit) {
+                target = route
+                route = HbRoute.AUFGABEN
+            }
+        })
+        composeRule.waitForIdle()
+        assertEquals(HbRoute.AUFGABEN, route)
+
+        pressBack()
+        assertEquals("first back returns to where the user was", HbRoute.EINKAUF, route)
+        assertEquals(0, fellThrough)
+
+        pressBack()
+        assertEquals("spent once — the next back leaves as usual", 1, fellThrough)
+        assertEquals(HbRoute.EINKAUF, route)
+    }
+
+    @Test
+    fun `reaching the remembered route by hand settles it`() {
+        target = HbRoute.ZEIT
+        host()
+
+        composeRule.runOnUiThread { route = HbRoute.ZEIT }
+        composeRule.waitForIdle()
+        composeRule.runOnUiThread { route = HbRoute.HEUTE }
+        composeRule.waitForIdle()
+
+        pressBack()
+        assertEquals("already back at Zeit once → no redirect", HbRoute.HEUTE, route)
+        assertEquals(1, fellThrough)
+    }
+
+    @Test
+    fun `leaving Aufgaben for another route spends the redirect (#624 review)`() {
+        target = HbRoute.EINKAUF
+        host()
+
+        // Aufgaben → Zeit by hand: the remembered Einkauf must not strike later
+        composeRule.runOnUiThread { route = HbRoute.ZEIT }
+        composeRule.waitForIdle()
+        pressBack()
+        assertEquals(HbRoute.ZEIT, route)
+        assertEquals(1, fellThrough)
+        assertEquals(null, target)
     }
 }
