@@ -37,9 +37,15 @@ object Tokens {
     }
 
     /** Bump the user's token version and return the new one — revokes all of their existing tokens. */
-    suspend fun revokeAll(username: String): Int? = dbQuery {
+    suspend fun revokeAll(username: String): Int? = dbQuery { bumpVersion(username) }
+
+    /**
+     * The bump itself, for use INSIDE an open transaction — e.g. together with the password update,
+     * so a password change can never commit without revoking the old sessions (#673 review).
+     */
+    fun bumpVersion(username: String): Int? {
         UsersTable.update({ UsersTable.username eq username }) { it[tokenVersion] = tokenVersion + 1 }
-        UsersTable.select(UsersTable.tokenVersion).where { UsersTable.username eq username }
+        return UsersTable.select(UsersTable.tokenVersion).where { UsersTable.username eq username }
             .singleOrNull()?.get(UsersTable.tokenVersion)
     }
 }

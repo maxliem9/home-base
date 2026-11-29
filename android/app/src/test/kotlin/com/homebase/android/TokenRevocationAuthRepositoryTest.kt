@@ -122,4 +122,20 @@ class TokenRevocationAuthRepositoryTest {
         assertTrue(repo.logoutAll().isFailure)
         assertTrue(repo.state.value is AuthState.LoggedIn)
     }
+
+    @Test
+    fun `a late 401 for the replaced token does not log out the fresh session (#673 review)`() = runBlocking {
+        coEvery { api.changePassword(any()) } returns TokenResponse("fresh-token")
+        val repo = signedIn()
+        repo.changePassword("alt", "neu-passwort")
+
+        repo.onUnauthorized("old-token")
+        Thread.sleep(300) // the guard runs on repoScope; give a wrongful logout time to happen
+        assertEquals(AuthState.LoggedIn("fresh-token"), repo.state.value)
+
+        // a 401 for the live token still signs out
+        repo.onUnauthorized("fresh-token")
+        withTimeout(5_000) { repo.state.first { it is AuthState.LoggedOut } }
+        Unit
+    }
 }

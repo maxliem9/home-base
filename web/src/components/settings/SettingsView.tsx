@@ -40,7 +40,7 @@ export function SettingsView({
   active: SettingsTab
   onChangeTab: (tab: SettingsTab) => void
   onClose: () => void
-  onLogout: () => void
+  onLogout: (opts?: { force?: boolean }) => void
   onTokenChange: (token: string) => void
   onHouseholdRenamed: (name: string) => void
   theme: Theme

@@ -142,9 +142,15 @@ class AuthRepository(
      * no-op once already logged out, so a burst of parallel 401s collapses to a single logout (and
      * [logout] itself is idempotent, covering the race where several slip past the guard).
      */
-    fun onUnauthorized() {
+    fun onUnauthorized(staleToken: String? = null) {
         if (_state.value is AuthState.LoggedOut) return
-        scope.launch { logout() }
+        scope.launch {
+            // #673 review: a 401 for the old token can land while a password change swaps in the fresh
+            // one — by the time this runs, only log out if the rejected token is still the live one.
+            val live = (_state.value as? AuthState.LoggedIn)?.token
+            if (staleToken != null && live != staleToken) return@launch
+            logout()
+        }
     }
 
     private companion object {

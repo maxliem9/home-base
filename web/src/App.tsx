@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react'
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { TFunction } from 'i18next'
 import { API_BASE, authFetch, safeFetch, login } from './api'
@@ -146,6 +146,8 @@ async function fetchHouseholdName(token: string): Promise<string> {
 export default function App() {
   const [token, setToken] = useState(() => localStorage.getItem('homebase_token') ?? '')
   const [tab, setTab] = useState<Tab>('heute')
+  // when the token was last swapped by a password change (#654) — see the logout guard below
+  const tokenReplacedAt = useRef(0)
 
   if (!token) {
     return (
@@ -158,12 +160,19 @@ export default function App() {
     )
   }
 
-  const logout = () => {
+  const logout = (opts?: { force?: boolean }) => {
+    // #673 review: views log out on any 401 without knowing which token it was for. Right after a
+    // password change, a request still in flight with the old (now revoked) token can 401 — that
+    // must not sign out the session that just got its fresh token. A genuine 401 for the new token
+    // re-occurs on the next request after this short window.
+    // (`force`: a deliberate sign-out, e.g. "Überall abmelden", always goes through.)
+    if (!opts?.force && Date.now() - tokenReplacedAt.current < 5000) return
     localStorage.removeItem('homebase_token')
     setToken('')
   }
   // a password change revokes all sessions and hands back a fresh token for this device (#654)
   const replaceToken = (next: string) => {
+    tokenReplacedAt.current = Date.now()
     localStorage.setItem('homebase_token', next)
     setToken(next)
   }
@@ -171,7 +180,7 @@ export default function App() {
   return <Shell token={token} tab={tab} setTab={setTab} onLogout={logout} onTokenChange={replaceToken} />
 }
 
-function Shell({ token, tab, setTab, onLogout, onTokenChange }: { token: string; tab: Tab; setTab: (t: Tab) => void; onLogout: () => void; onTokenChange: (token: string) => void }) {
+function Shell({ token, tab, setTab, onLogout, onTokenChange }: { token: string; tab: Tab; setTab: (t: Tab) => void; onLogout: (opts?: { force?: boolean }) => void; onTokenChange: (token: string) => void }) {
   const { t } = useTranslation()
   const NAV = useMemo(() => buildNav(t), [t])
   // HB-09 — split the mobile bottom bar into core areas + a "Mehr" overflow sheet.
@@ -413,7 +422,7 @@ function Shell({ token, tab, setTab, onLogout, onTokenChange }: { token: string;
         footer={
           <>
             <Button variant="ghost" onClick={() => setConfirmLogout(false)}>{t('common.cancel')}</Button>
-            <Button variant="primary" icon="logout" onClick={onLogout}>{t('common.logout')}</Button>
+            <Button variant="primary" icon="logout" onClick={() => onLogout({ force: true })}>{t('common.logout')}</Button>
           </>
         }
       >

@@ -103,11 +103,11 @@ fun Route.userRoutes() {
         }
 
         val newHash = Passwords.hash(req.newPassword)
-        dbQuery {
+        // hash update + version bump in ONE transaction: never a changed password with old sessions alive
+        val version = dbQuery {
             UsersTable.update({ UsersTable.username eq username }) { it[passwordHash] = newHash }
-        }
-        val version = Tokens.revokeAll(username)
-            ?: return@put call.respond(HttpStatusCode.NotFound, ErrorResponse("NOT_FOUND", "user not found"))
+            Tokens.bumpVersion(username)
+        } ?: return@put call.respond(HttpStatusCode.NotFound, ErrorResponse("NOT_FOUND", "user not found"))
         call.respond(TokenResponse(Tokens.issue(call.application.environment.config, username, version)))
     }
 

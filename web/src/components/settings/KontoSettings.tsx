@@ -17,7 +17,7 @@ const MIN_PASSWORD_LENGTH = 8
 
 export function KontoSettings({ token, onLogout, onTokenChange, theme, themeLoaded, onChangeTheme }: {
   token: string
-  onLogout: () => void
+  onLogout: (opts?: { force?: boolean }) => void
   onTokenChange: (token: string) => void
   theme: Theme
   themeLoaded: boolean
@@ -151,7 +151,7 @@ export function KontoSettings({ token, onLogout, onTokenChange, theme, themeLoad
 }
 
 /** "Überall abmelden" (#654): revokes every session of this user — all devices, iCal/image links. */
-function LogoutAllCard({ token, onLogout }: { token: string; onLogout: () => void }) {
+function LogoutAllCard({ token, onLogout }: { token: string; onLogout: (opts?: { force?: boolean }) => void }) {
   const { t } = useTranslation()
   const [confirming, setConfirming] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -160,7 +160,7 @@ function LogoutAllCard({ token, onLogout }: { token: string; onLogout: () => voi
     const result = await safeFetch(token, `${API_BASE}/users/me/logout-all`, { method: 'POST' })
     if (!result.ok) return setError(errorText(null, t('settings.logoutAllFailed')))
     // 204 = done, 401 = this token was already revoked — either way this device is signed out now
-    if (result.res.ok || result.res.status === 401) return onLogout()
+    if (result.res.ok || result.res.status === 401) return onLogout({ force: true })
     setError(errorText(await errorCode(result.res), t('settings.logoutAllFailed')))
   }
   return (
