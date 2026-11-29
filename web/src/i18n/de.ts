@@ -724,6 +724,11 @@ export const de = {
     passwordMismatch: 'Die neuen Passwörter stimmen nicht überein.',
     passwordTooShort: 'Mindestens 8 Zeichen.',
     passwordSameAsOld: 'Neues Passwort muss sich vom alten unterscheiden.',
+    logoutAllTitle: 'Überall abmelden',
+    logoutAllHint: 'Beendet alle deine Sitzungen – auf allen Geräten, auch Kalender-Abos. Danach musst du dich überall neu anmelden. Ein Passwortwechsel tut das automatisch (dieses Gerät bleibt dabei angemeldet).',
+    logoutAllButton: 'Überall abmelden',
+    logoutAllConfirm: 'Wirklich auf allen Geräten abmelden? Auch dieses Gerät wird abgemeldet, Kalender-Abo-Links funktionieren nicht mehr.',
+    logoutAllFailed: 'Abmelden fehlgeschlagen.',
     // Benachrichtigungen-Unterseite (#100): Telegram-Digest-Zeiten (morgens + abends).
     notifications: 'Benachrichtigungen',
     // Morgen-Briefing („Guten Morgen"): heute fällig, überfällig, Inbox, Abwesenheiten, Kita.

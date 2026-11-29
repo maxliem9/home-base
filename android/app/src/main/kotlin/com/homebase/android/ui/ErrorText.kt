@@ -24,6 +24,7 @@ fun AppError.stringRes(): Int = when (this) {
     AppError.LOGIN_THROTTLED -> R.string.error_login_throttled
     AppError.PASSWORD_WRONG -> R.string.error_password_wrong
     AppError.PASSWORD_SAVE_FAILED -> R.string.error_password_save_failed
+    AppError.LOGOUT_ALL_FAILED -> R.string.error_logout_all_failed
     AppError.TODO_INVALID -> R.string.error_todo_invalid
     AppError.TODO_INVALID_STATUS -> R.string.error_todo_invalid_status
     AppError.TODO_INVALID_PRIORITY -> R.string.error_todo_invalid_priority

@@ -53,6 +53,8 @@ declare const Buffer: {
 // fine for most specs. Specs that exercise partner semantics (cross-person confirm
 // dialogs, "Für {name}" timer starts) log in with this token instead: me = "max",
 // and the mock's default entry user "alice" becomes the partner.
+/** The fresh token PUT /users/me/password hands back (#654) — same identity, distinguishable value. */
+export const ROTATED_TOKEN = ['e30', Buffer.from(JSON.stringify({ username: 'max', tv: 1 })).toString('base64'), 'sig'].join('.')
 export const TOKEN_MAX = ['e30', Buffer.from(JSON.stringify({ username: 'max' })).toString('base64'), 'sig'].join('.')
 
 // 1×1 transparent PNG, served for note-image GETs so <AuthedImage>'s
@@ -748,12 +750,18 @@ export class MockApi {
     }
 
     // Change own password (#100). Mirrors UserRoutes: WEAK_PASSWORD (<8 chars),
-    // INVALID_PASSWORD (current wrong), else 204 and the stored password updates.
+    // INVALID_PASSWORD (current wrong), else 200 with a fresh token (#654: the change revokes all
+    // sessions; the caller's device switches to the returned one) and the stored password updates.
     if (path.endsWith('/users/me/password') && method === 'PUT') {
       const b = JSON.parse(req.postData() ?? '{}')
       if ((b.newPassword ?? '').length < 8) return this.json(route, { code: 'WEAK_PASSWORD', message: 'short' }, 400)
       if (b.currentPassword !== this.password) return this.json(route, { code: 'INVALID_PASSWORD', message: 'wrong' }, 400)
       this.password = b.newPassword
+      return this.json(route, { token: ROTATED_TOKEN })
+    }
+
+    // "Überall abmelden" (#654): revokes every session of the caller — 204.
+    if (path.endsWith('/users/me/logout-all') && method === 'POST') {
       return route.fulfill({ status: 204, body: '' })
     }
 

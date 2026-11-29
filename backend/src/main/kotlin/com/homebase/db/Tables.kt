@@ -84,6 +84,8 @@ object UsersTable : Table("users") {
     // the client derives a stable hue from the username hash (#160). Household-visible on
     // purpose — exposed via GET /users so the partner sees the chosen colour (V23).
     val avatarHue = integer("avatar_hue").nullable()
+    // #654: bumped on password change / "Überall abmelden"; JWTs carry it as the "tv" claim (V45).
+    val tokenVersion = integer("token_version").default(0)
     override val primaryKey = PrimaryKey(id)
 }
 

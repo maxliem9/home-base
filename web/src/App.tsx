@@ -162,11 +162,16 @@ export default function App() {
     localStorage.removeItem('homebase_token')
     setToken('')
   }
+  // a password change revokes all sessions and hands back a fresh token for this device (#654)
+  const replaceToken = (next: string) => {
+    localStorage.setItem('homebase_token', next)
+    setToken(next)
+  }
 
-  return <Shell token={token} tab={tab} setTab={setTab} onLogout={logout} />
+  return <Shell token={token} tab={tab} setTab={setTab} onLogout={logout} onTokenChange={replaceToken} />
 }
 
-function Shell({ token, tab, setTab, onLogout }: { token: string; tab: Tab; setTab: (t: Tab) => void; onLogout: () => void }) {
+function Shell({ token, tab, setTab, onLogout, onTokenChange }: { token: string; tab: Tab; setTab: (t: Tab) => void; onLogout: () => void; onTokenChange: (token: string) => void }) {
   const { t } = useTranslation()
   const NAV = useMemo(() => buildNav(t), [t])
   // HB-09 — split the mobile bottom bar into core areas + a "Mehr" overflow sheet.
@@ -306,6 +311,7 @@ function Shell({ token, tab, setTab, onLogout }: { token: string; tab: Tab; setT
             onChangeTab={setSettings}
             onClose={() => setSettings(null)}
             onLogout={onLogout}
+            onTokenChange={onTokenChange}
             onHouseholdRenamed={setHousehold}
             theme={themeCtl.theme}
             themeLoaded={themeCtl.loaded}

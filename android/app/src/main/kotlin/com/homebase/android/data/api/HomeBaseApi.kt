@@ -59,8 +59,13 @@ interface HomeBaseApi {
     @GET("users")
     suspend fun getUsers(): List<UserDto>
 
+    // #654: the change revokes all sessions and returns a fresh token for this device.
     @PUT("users/me/password")
-    suspend fun changePassword(@Body request: ChangePasswordRequest)
+    suspend fun changePassword(@Body request: ChangePasswordRequest): TokenResponse
+
+    // "Überall abmelden" (#654): revokes every session of the signed-in user, incl. this one; 204.
+    @POST("users/me/logout-all")
+    suspend fun logoutAll()
 
     // Set the signed-in user's own avatar hue (#242); 204 No Content, the new colour shows on the
     // next GET /users (the household-visible roster the app reads hues from).

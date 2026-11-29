@@ -33,7 +33,7 @@ const buildSubnav = (t: TFunction): { id: SettingsTab; label: string; icon: stri
 ]
 
 export function SettingsView({
-  token, active, onChangeTab, onClose, onLogout, onHouseholdRenamed,
+  token, active, onChangeTab, onClose, onLogout, onTokenChange, onHouseholdRenamed,
   theme, themeLoaded, onChangeTheme,
 }: {
   token: string
@@ -41,6 +41,7 @@ export function SettingsView({
   onChangeTab: (tab: SettingsTab) => void
   onClose: () => void
   onLogout: () => void
+  onTokenChange: (token: string) => void
   onHouseholdRenamed: (name: string) => void
   theme: Theme
   themeLoaded: boolean
@@ -75,6 +76,7 @@ export function SettingsView({
             <KontoSettings
               token={token}
               onLogout={onLogout}
+              onTokenChange={onTokenChange}
               theme={theme}
               themeLoaded={themeLoaded}
               onChangeTheme={onChangeTheme}

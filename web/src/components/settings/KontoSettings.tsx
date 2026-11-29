@@ -1,7 +1,8 @@
 // Einstellungen → Konto (#100, Phase 2). Per-user account page: pick the UI theme
 // (light/dark/system, persisted as a user_pref and applied app-wide) and change your
-// own password. The current password is verified server-side (PUT /users/me/password);
-// the JWT is stateless and stays valid, so no re-login is forced. Self-contained.
+// own password. The current password is verified server-side (PUT /users/me/password).
+// A change revokes every session of the user (#654) and returns a fresh token for this device,
+// so no re-login is forced here; "Überall abmelden" (POST /users/me/logout-all) ends all of them.
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { API_BASE, errorCode, safeFetch } from '../../api'
@@ -10,13 +11,14 @@ import { AVATAR_HUE_SWATCHES, usernameFromToken } from '../../ui/format'
 import { useAvatarHues } from '../../hooks/useAvatarHues'
 import type { Theme } from '../../ui/theme'
 import { Icon } from '../../ui/Icon'
-import { Avatar, Button, Card, Field, SegmentedControl, TextInput } from '../../ui/primitives'
+import { Avatar, Button, Card, ConfirmDialog, Field, SegmentedControl, TextInput } from '../../ui/primitives'
 
 const MIN_PASSWORD_LENGTH = 8
 
-export function KontoSettings({ token, onLogout, theme, themeLoaded, onChangeTheme }: {
+export function KontoSettings({ token, onLogout, onTokenChange, theme, themeLoaded, onChangeTheme }: {
   token: string
   onLogout: () => void
+  onTokenChange: (token: string) => void
   theme: Theme
   themeLoaded: boolean
   onChangeTheme: (next: Theme) => Promise<boolean>
@@ -57,6 +59,9 @@ export function KontoSettings({ token, onLogout, theme, themeLoaded, onChangeThe
     if (!result.ok) return setError(errorText(null, t('settings.passwordChangeFailed')))
     if (result.res.status === 401) return onLogout()
     if (!result.res.ok) return setError(errorText(await errorCode(result.res), t('settings.passwordChangeFailed')))
+    // #654: the change revoked all sessions incl. this token — switch to the fresh one it returned
+    const body = await result.res.json().catch(() => null) as { token?: string } | null
+    if (body?.token) onTokenChange(body.token)
     setCurrent('')
     setNext('')
     setConfirm('')
@@ -139,7 +144,48 @@ export function KontoSettings({ token, onLogout, theme, themeLoaded, onChangeThe
         {error && <p style={{ color: 'oklch(0.55 0.16 32)', fontSize: 13.5, margin: 0 }}>{error}</p>}
       </div>
       </Card>
+
+      <LogoutAllCard token={token} onLogout={onLogout} />
     </div>
+  )
+}
+
+/** "Überall abmelden" (#654): revokes every session of this user — all devices, iCal/image links. */
+function LogoutAllCard({ token, onLogout }: { token: string; onLogout: () => void }) {
+  const { t } = useTranslation()
+  const [confirming, setConfirming] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const logoutAll = async () => {
+    setError(null)
+    const result = await safeFetch(token, `${API_BASE}/users/me/logout-all`, { method: 'POST' })
+    if (!result.ok) return setError(errorText(null, t('settings.logoutAllFailed')))
+    // 204 = done, 401 = this token was already revoked — either way this device is signed out now
+    if (result.res.ok || result.res.status === 401) return onLogout()
+    setError(errorText(await errorCode(result.res), t('settings.logoutAllFailed')))
+  }
+  return (
+    <Card className="hb-card--pad">
+      <div className="hb-cardhead">
+        <div>
+          <h3>{t('settings.logoutAllTitle')}</h3>
+          <p className="hb-muted" style={{ margin: '2px 0 0' }}>{t('settings.logoutAllHint')}</p>
+        </div>
+      </div>
+      <div style={{ marginTop: 14 }}>
+        <Button variant="danger" icon="logout" onClick={() => setConfirming(true)}>{t('settings.logoutAllButton')}</Button>
+        {error && <p style={{ color: 'oklch(0.55 0.16 32)', fontSize: 13.5, margin: '10px 0 0' }}>{error}</p>}
+      </div>
+      {confirming && (
+        <ConfirmDialog
+          title={t('settings.logoutAllTitle')}
+          message={t('settings.logoutAllConfirm')}
+          confirmLabel={t('settings.logoutAllButton')}
+          danger
+          onConfirm={logoutAll}
+          onClose={() => setConfirming(false)}
+        />
+      )}
+    </Card>
   )
 }
 

@@ -40,7 +40,7 @@ class PasswordChangeRouteTest {
         configureTestApplication()
         val token = tokenFor("alice", "password123")
 
-        assertEquals(HttpStatusCode.NoContent, changePassword(token, "password123", "brandneu-99").status)
+        assertEquals(HttpStatusCode.OK, changePassword(token, "password123", "brandneu-99").status)
 
         // the new password authenticates…
         assertEquals(HttpStatusCode.OK, login("alice", "brandneu-99").status)

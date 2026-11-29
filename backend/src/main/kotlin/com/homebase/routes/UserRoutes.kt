@@ -3,10 +3,12 @@ package com.homebase.routes
 import com.homebase.db.dbQuery
 import com.homebase.db.UsersTable
 import com.homebase.model.ChangePasswordRequest
+import com.homebase.model.TokenResponse
 import com.homebase.model.ErrorResponse
 import com.homebase.model.SetAvatarColorRequest
 import com.homebase.model.UserDto
 import com.homebase.security.Passwords
+import com.homebase.security.Tokens
 import io.ktor.http.*
 import io.ktor.server.application.*
 import io.ktor.server.request.*
@@ -67,8 +69,9 @@ fun Route.userRoutes() {
     // Change the authenticated user's own password (#100). Verifies the current password
     // first, so a stolen-but-unused session can't silently lock the owner out. bcrypt
     // verify/hash run OUTSIDE the transaction (like login) to avoid holding a DB connection
-    // during the deliberately-slow KDF. JWTs are stateless (30-day expiry) and stay valid —
-    // a password change does not revoke existing tokens (acceptable for a 2-user household).
+    // during the deliberately-slow KDF. #654: the change bumps the user's token version, which
+    // revokes every existing session (other devices, leaked image/iCal URLs); the response carries a
+    // fresh token so the device that changed the password stays signed in.
     put("/users/me/password") {
         val req = call.receive<ChangePasswordRequest>()
         if (req.newPassword.length < MIN_PASSWORD_LENGTH) {
@@ -103,6 +106,16 @@ fun Route.userRoutes() {
         dbQuery {
             UsersTable.update({ UsersTable.username eq username }) { it[passwordHash] = newHash }
         }
+        val version = Tokens.revokeAll(username)
+            ?: return@put call.respond(HttpStatusCode.NotFound, ErrorResponse("NOT_FOUND", "user not found"))
+        call.respond(TokenResponse(Tokens.issue(call.application.environment.config, username, version)))
+    }
+
+    // "Überall abmelden" (#654): bump the token version ⇒ every session of this user ends, including
+    // the calling one (the client logs out locally on 204). Also revokes iCal feed / image URLs.
+    post("/users/me/logout-all") {
+        Tokens.revokeAll(call.username())
+            ?: return@post call.respond(HttpStatusCode.NotFound, ErrorResponse("NOT_FOUND", "user not found"))
         call.respond(HttpStatusCode.NoContent)
     }
 }
