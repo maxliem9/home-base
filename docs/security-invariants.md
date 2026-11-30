@@ -30,3 +30,14 @@ Account-Lockout-DoS. Die echte Client-IP wird spoofing-resistent aus `X-Forwarde
 rechtesten `TRUSTED_PROXY_COUNT` Einträge stammen von eigenen Proxies, alles weiter links ist
 client-gefälscht und wird ignoriert. Konfiguration + Fallstricke von `TRUSTED_PROXY_COUNT` (prod = 2:
 DSM + nginx) stehen kommentiert in `.env.example`.
+
+## Token-Widerruf per `token_version` (Issue #654)
+Jedes JWT trägt die `token_version` des Nutzers als Claim `tv` (`security/Tokens.kt`, Spalte
+`users.token_version`, V45). `validate {}` in `plugins/Authentication.kt` lehnt jedes Token ab, dessen
+Version nicht (mehr) zum DB-Wert passt — das kostet eine DB-Abfrage pro authentifiziertem Request,
+bewusst in Kauf genommen (2 Nutzer). Hochgezählt wird bei **Passwortwechsel** (`PUT /users/me/password`,
+liefert ein frisches Token für das eigene Gerät) und bei **„Überall abmelden"** (`POST
+/users/me/logout-all`). Damit werden alle Sitzungen des Nutzers widerrufen — auch geleakte
+`?token=`-Bild-/Kalender-URLs (#144); Kalender-Abos müssen danach neu eingerichtet werden. Tokens ohne
+`tv` (vor #654 ausgestellt) zählen als Version 0, damit der Rollout niemanden ausloggt. **Nicht
+entfernen**: ohne den Check sind Tokens nur noch per `JWT_SECRET`-Rotation widerrufbar (loggt beide aus).

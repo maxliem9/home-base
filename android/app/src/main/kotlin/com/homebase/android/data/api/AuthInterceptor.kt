@@ -26,7 +26,8 @@ import okhttp3.Response
  */
 class AuthInterceptor(
     private val tokenProvider: () -> String?,
-    private val onUnauthorized: () -> Unit = {},
+    /** Receives the rejected token, so a late 401 for a since-replaced token can be ignored (#673). */
+    private val onUnauthorized: (rejectedToken: String) -> Unit = {},
 ) : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
         val original = chain.request()
@@ -47,7 +48,7 @@ class AuthInterceptor(
         // expiry it does → logout; after a re-login it is the new token (≠ ours) and after a logout it
         // is null (≠ ours) → skip, so a stale in-flight 401 can't log the new/absent session out.
         if (token != null && response.code == HTTP_UNAUTHORIZED && tokenProvider() == token) {
-            onUnauthorized()
+            onUnauthorized(token)
         }
         return response
     }

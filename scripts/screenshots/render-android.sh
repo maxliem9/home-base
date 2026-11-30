@@ -89,12 +89,12 @@ else
   mk_todo() { api POST /todos "$1" >/dev/null; }
   mk_todo "{\"title\":\"Geschenk für Mama besorgen\",\"listId\":\"$L_FAM\"}"
   mk_todo "{\"title\":\"Steuerunterlagen sortieren\",\"listId\":\"$L_HAUS\"}"
-  mk_todo "{\"title\":\"Müll rausbringen\",\"description\":\"Gelber Sack + Restmüll.\",\"listId\":\"$L_HAUS\",\"assignee\":\"$HB_USER\",\"dueDate\":\"$(iso_day 0)\",\"priority\":\"MEDIUM\"}"
-  mk_todo "{\"title\":\"Blumen auf dem Balkon gießen\",\"listId\":\"$L_HAUS\",\"assignee\":\"$PARTNER\",\"dueDate\":\"$(iso_day 0)\",\"priority\":\"LOW\"}"
-  mk_todo "{\"title\":\"Stromzähler ablesen\",\"description\":\"Stand fotografieren und senden.\",\"listId\":\"$L_HAUS\",\"assignee\":\"$HB_USER\",\"dueDate\":\"$(iso_day 1)\",\"priority\":\"MEDIUM\"}"
-  mk_todo "{\"title\":\"Auto zur Inspektion bringen\",\"listId\":\"$L_FAM\",\"assignee\":\"$PARTNER\",\"dueDate\":\"$(iso_day 3)\",\"priority\":\"HIGH\"}"
+  mk_todo "{\"title\":\"Müll rausbringen\",\"description\":\"Gelber Sack + Restmüll.\",\"listId\":\"$L_HAUS\",\"assignees\":[\"$HB_USER\"],\"dueDate\":\"$(iso_day 0)\",\"priority\":\"MEDIUM\"}"
+  mk_todo "{\"title\":\"Blumen auf dem Balkon gießen\",\"listId\":\"$L_HAUS\",\"assignees\":[\"$PARTNER\"],\"dueDate\":\"$(iso_day 0)\",\"priority\":\"LOW\"}"
+  mk_todo "{\"title\":\"Stromzähler ablesen\",\"description\":\"Stand fotografieren und senden.\",\"listId\":\"$L_HAUS\",\"assignees\":[\"$HB_USER\"],\"dueDate\":\"$(iso_day 1)\",\"priority\":\"MEDIUM\"}"
+  mk_todo "{\"title\":\"Auto zur Inspektion bringen\",\"listId\":\"$L_FAM\",\"assignees\":[\"$PARTNER\"],\"dueDate\":\"$(iso_day 3)\",\"priority\":\"HIGH\"}"
   # mark one done so "Heute erledigt" is non-zero
-  DONE_ID="$(api POST /todos "{\"title\":\"Wocheneinkauf erledigt\",\"listId\":\"$L_HAUS\",\"assignee\":\"$HB_USER\",\"dueDate\":\"$(iso_day 0)\"}" | json_id)"
+  DONE_ID="$(api POST /todos "{\"title\":\"Wocheneinkauf erledigt\",\"listId\":\"$L_HAUS\",\"assignees\":[\"$HB_USER\"],\"dueDate\":\"$(iso_day 0)\"}" | json_id)"
   api PUT "/todos/$DONE_ID" '{"status":"DONE"}' >/dev/null
 
   # -- Shopping --
@@ -234,6 +234,10 @@ echo "Launching the app …"
 # Clean slate so the app shows its login screen (no stale/expired token from a
 # previous session, which would silently 401 and render empty views).
 "${ADB[@]}" shell pm clear "$APP_ID" >/dev/null 2>&1 || true
+# pm clear also resets runtime permissions: without this grant Android asks for POST_NOTIFICATIONS
+# right after login and the dialog covers every following shot (#619). Pre-API-33 has no such
+# permission — the grant just fails there, hence `|| true`.
+"${ADB[@]}" shell pm grant "$APP_ID" android.permission.POST_NOTIFICATIONS >/dev/null 2>&1 || true
 "${ADB[@]}" shell am start -n "$APP_ID/.MainActivity" >/dev/null 2>&1
 sleep 4
 

@@ -27,7 +27,7 @@ class AuthInterceptorTest {
     private fun runIntercept(
         token: String?,
         status: Int,
-        onUnauthorized: () -> Unit = {},
+        onUnauthorized: (String) -> Unit = {},
     ): Request {
         val interceptor = AuthInterceptor({ token }, onUnauthorized)
         val chain = mockk<Interceptor.Chain>()

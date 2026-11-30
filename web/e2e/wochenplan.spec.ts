@@ -218,3 +218,14 @@ test.describe('Wochenplan', () => {
     expect(items.find((i) => i.name === 'Hackfleisch')?.amount).toBe(1000)
   })
 })
+
+test.describe('Wochenplan on a touch tablet', () => {
+  // wider than the 860px mobile breakpoint (iPad landscape) but without hover (#657)
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 1180, height: 820 } })
+
+  test('shows the remove button of a planned meal without hover', async ({ page }) => {
+    await open(page, seeded([mealPlanEntry({ id: 'm1', date: '2026-06-17', slot: 'DINNER', recipeId: 'r1', recipeTitle: 'Lasagne' })]))
+    expect(await page.evaluate(() => matchMedia('(hover: none)').matches)).toBe(true)
+    await expect(cell(page, '2026-06-17', 'DINNER').getByRole('button', { name: 'Aus dem Plan entfernen' })).toHaveCSS('opacity', '1')
+  })
+})

@@ -66,6 +66,13 @@ jobs:
               - 'web/src/components/shoppingCategories.tsx'
               - 'android/app/src/main/kotlin/com/homebase/android/ui/shopping/ShoppingIcons.kt'
               - 'scripts/check-icon-map-parity.mjs'
+              # App-Icon-PNGs + SVG-Quellen + ihr Existenz-/Größen-Guard (#637).
+              - 'web/public/*.svg'
+              - 'web/public/*.png'
+              - 'android/app/src/main/res/mipmap-*/**'
+              - 'scripts/icon-targets.mjs'
+              - 'scripts/check-icon-pngs.mjs'
+              - 'scripts/render-icons.mjs'
               - '.github/workflows/ci.yml'
             migrations:
               # Flyway-Migrationsverzeichnis + sein Kollisions-Guard.
@@ -124,10 +131,15 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
         with:
-          node-version: '20'
+          node-version: '24'
 
       - name: Check icon-map parity
         run: node scripts/check-icon-map-parity.mjs
+
+      # Gerenderte App-Icons (#637): jedes Ziel aus scripts/icon-targets.mjs existiert und hat
+      # die deklarierte Kantenlänge. Gleicher billiger Node-Check, daher am selben Job.
+      - name: Check app-icon PNGs
+        run: node scripts/check-icon-pngs.mjs
 
   migration-version-guard:
     name: Flyway migration-version guard
@@ -158,9 +170,7 @@ jobs:
     # `changes` job can't silently skip the full push-to-main validation (which would go
     # green with nothing built); on a real cancel the job still stops.
     if: ${{ !cancelled() && (github.event_name == 'push' || needs.changes.outputs.backend == 'true') }}
-    # Pinned: ubuntu-latest moved to 26.04, whose Docker (API 1.54) rejects the old API version
-    # Testcontainers 1.20.x negotiates — every *RouteTest fails at DockerClientProviderStrategy.
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     # Test-DB-Landschaft (#555): Die ROUTEN-Tests laufen über Testcontainers gegen ein echtes
     # Postgres 16 (der ubuntu-Runner stellt Docker; Testcontainers autodetektiert den Socket) — sie
     # sehen also das echte Flyway-Schema statt einer abweichenden H2. Nur die isolierten Service-/
@@ -374,7 +384,7 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
         with:
-          node-version: '20'
+          node-version: '24'
           cache: npm
           cache-dependency-path: web/package-lock.json
 

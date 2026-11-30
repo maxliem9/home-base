@@ -725,6 +725,11 @@ export const en: Messages = {
     passwordMismatch: 'The new passwords do not match.',
     passwordTooShort: 'At least 8 characters.',
     passwordSameAsOld: 'New password must differ from the old one.',
+    logoutAllTitle: 'Sign out everywhere',
+    logoutAllHint: 'Ends all your sessions – on every device, calendar subscriptions included. You then have to sign in again everywhere. A password change does this automatically (this device stays signed in).',
+    logoutAllButton: 'Sign out everywhere',
+    logoutAllConfirm: 'Really sign out on all devices? This device is signed out too, and calendar subscription links stop working.',
+    logoutAllFailed: 'Sign-out failed.',
     // Benachrichtigungen-Unterseite (#100): Telegram-Digest-Zeiten (morgens + abends).
     notifications: 'Notifications',
     // Morgen-Briefing („Guten Morgen"): heute fällig, überfällig, Inbox, Abwesenheiten, Kita.
@@ -1052,7 +1057,7 @@ export const en: Messages = {
     headerTitle: 'HomeBase — Calendar',
     eyebrow: 'Family calendar',
     title: 'Calendar',
-    layoutAria: 'View', // aria-label for the year/month switcher (role=tablist)
+    layoutAria: 'View', // aria-label for the year/month switcher (role=radiogroup, #641)
     layoutYear: 'Year',
     layoutMonth: 'Month',
     personFilterAria: 'Person', // aria-label for the person filter (all / one person)

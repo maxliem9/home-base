@@ -445,6 +445,8 @@ private fun KontoPage(
     var done by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var confirmLogout by remember { mutableStateOf(false) }
+    var confirmLogoutAll by remember { mutableStateOf(false) }
+    var logoutAllError by remember { mutableStateOf<String?>(null) }
 
     val errPwMin = stringResource(R.string.settings_password_min)
     val errPwMismatch = stringResource(R.string.settings_password_mismatch)
@@ -550,7 +552,49 @@ private fun KontoPage(
                     )
                 }
             }
+            // Überall abmelden (#654): revokes every session of this user server-side (all devices,
+            // calendar-feed links), then signs this device out.
+            HbCard {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(
+                            stringResource(R.string.settings_logout_all),
+                            style = HbType.rowTitle.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold),
+                            color = Hb.ink,
+                        )
+                        Text(
+                            stringResource(R.string.settings_logout_all_hint),
+                            style = HbType.small.copy(fontSize = 12.5.sp),
+                            color = Hb.ink3,
+                        )
+                    }
+                    HbButton(
+                        stringResource(R.string.settings_logout_all),
+                        onClick = { logoutAllError = null; confirmLogoutAll = true },
+                        icon = HbIcons.logout,
+                        variant = HbButtonVariant.Danger,
+                    )
+                    if (logoutAllError != null) ErrorText(logoutAllError!!)
+                }
+            }
         }
+    }
+
+    if (confirmLogoutAll) {
+        val failed = stringResource(R.string.error_logout_all_failed)
+        HbConfirmDialog(
+            message = stringResource(R.string.settings_logout_all_confirm),
+            confirmLabel = stringResource(R.string.settings_logout_all),
+            onConfirm = {
+                confirmLogoutAll = false
+                scope.launch {
+                    authRepository.logoutAll()
+                        .onSuccess { onLoggedOut() }
+                        .onFailure { e -> logoutAllError = e.message ?: failed }
+                }
+            },
+            onDismiss = { confirmLogoutAll = false },
+        )
     }
 
     if (confirmLogout) {

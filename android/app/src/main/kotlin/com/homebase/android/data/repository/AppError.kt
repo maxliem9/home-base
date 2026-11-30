@@ -30,6 +30,7 @@ enum class AppError {
     LOGIN_THROTTLED,
     PASSWORD_WRONG,
     PASSWORD_SAVE_FAILED,
+    LOGOUT_ALL_FAILED,
 
     // --- Todos ---
     TODO_INVALID,

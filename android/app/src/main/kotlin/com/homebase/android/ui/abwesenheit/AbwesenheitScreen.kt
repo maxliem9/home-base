@@ -152,6 +152,7 @@ fun AbwesenheitScreen(viewModel: AbsenceViewModel, onOpenDrawer: () -> Unit) {
                     selectedIndex = filterOptions.indexOf(visibleIds.singleOrNull()),
                     onSelect = { viewModel.setPersonFilter(filterOptions[it]) },
                     modifier = Modifier.padding(horizontal = 18.dp),
+                    maxLines = 1, // long names ellipsize instead of wrapping (#641)
                 )
             }
 
@@ -234,7 +235,7 @@ private fun PersonSummary(s: AbsSummary, hue: Double, uid: String) {
             HbAvatar(uid, size = 30.dp)
             Column(Modifier.weight(1f)) {
                 Text(displayName(uid), style = HbType.rowTitle.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold), color = Hb.ink)
-                Text("${AbwCal.stateName(s.state)} · Anspruch ${fmtDays(s.allowance)}", style = HbType.small.copy(fontSize = 11.5.sp), color = Hb.ink3)
+                Text(stringResource(R.string.absence_summary_meta, AbwCal.stateName(s.state), fmtDays(s.allowance)), style = HbType.small.copy(fontSize = 11.5.sp), color = Hb.ink3)
             }
             Column(horizontalAlignment = Alignment.End) {
                 Text(fmtDays(s.remaining), style = HbType.mono(24.0, FontWeight.Bold), color = oklch(0.55, 0.1, hue))

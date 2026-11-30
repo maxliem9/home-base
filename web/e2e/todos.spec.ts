@@ -234,6 +234,35 @@ test.describe('Todos', () => {
     expect(JSON.parse((await put).postData() ?? '{}').dueDate).toBe('2026-06-27')
   })
 
+  test('a rejected quick-edit save shows the backend error and keeps the old date (#632)', async ({ page }) => {
+    const mock = new MockApi(
+      [todo({ id: 't1', title: 'Termin', status: 'PLANNED', dueDate: '2026-06-20', listId: 'l1' })],
+      [HAUSHALT],
+    ).failNextPut('INVALID_RECURRENCE', { path: '/todos/t1' })
+    await openApp(page, mock, TOKEN, PINNED)
+
+    const row = page.locator('.hb-row', { hasText: 'Termin' })
+    const badge = row.locator('.hb-row__chip').first()
+    const before = await badge.innerText()
+    await badge.click()
+    const modal = page.locator('.hb-modal')
+    await modal.locator('input[type="date"]').fill('2026-06-25')
+    const put = page.waitForResponse((r) => /\/todos\/t1$/.test(r.url()) && r.request().method() === 'PUT')
+    await modal.getByRole('button', { name: 'Speichern' }).click()
+    expect((await put).status()).toBe(400)
+
+    // the backend code is translated into the error toast; the editor stays open, nothing was saved
+    await expect(page.locator('.hb-toast--error')).toContainText('Ungültige Wiederholung')
+    await expect(modal).toBeVisible()
+    await expect(badge).toHaveText(before)
+
+    // one-shot: the retry goes through
+    const retry = page.waitForResponse((r) => /\/todos\/t1$/.test(r.url()) && r.request().method() === 'PUT')
+    await modal.getByRole('button', { name: 'Speichern' }).click()
+    expect((await retry).status()).toBe(200)
+    await expect(modal).toBeHidden()
+  })
+
   test('plans a todo with a due time and shows it on the row badge (#429)', async ({ page }) => {
     const mock = new MockApi([todo({ id: 't1', title: 'Zahnarzt', listId: 'l1' })], [HAUSHALT])
     await openApp(page, mock)
@@ -815,6 +844,23 @@ test.describe('Subtasks', () => {
 
     await expect(row.locator('.hb-subtask')).toHaveCount(0)
     await expect(row.locator('.hb-subtoggle__c')).toHaveCount(0)
+  })
+})
+
+// #621: phones have no hover — the subtask trash must be visible there, not stuck at opacity 0.
+// (Playwright's toBeVisible ignores opacity, so assert the computed opacity.)
+test.describe('Subtasks on touch', () => {
+  // desktop-sized viewport so the shared openApp() sidebar nav exists; touch + mobile emulation flips (hover: none)
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 1280, height: 800 } })
+
+  test('shows the subtask trash without hover', async ({ page }) => {
+    await openApp(page, new MockApi([todo({ id: 't1', title: 'Party', listId: 'l1', subtasks: [subtask({ id: 's1', title: 'Einladen' })] })], [HAUSHALT]))
+    expect(await page.evaluate(() => matchMedia('(hover: none)').matches)).toBe(true)
+
+    const row = page.locator('.hb-todo', { hasText: 'Party' })
+    await row.getByRole('button', { name: 'Unteraufgaben' }).tap()
+    const trash = row.locator('.hb-subtask', { hasText: 'Einladen' }).getByRole('button', { name: 'Löschen' })
+    await expect(trash).toHaveCSS('opacity', '1')
   })
 })
 

@@ -8,6 +8,7 @@ import io.ktor.server.auth.*
 import io.ktor.server.auth.jwt.*
 import io.ktor.server.config.*
 import io.ktor.http.auth.HttpAuthHeader
+import com.homebase.security.Tokens
 
 fun Application.configureAuthentication(config: ApplicationConfig) {
     val secret = config.property("jwt.secret").getString()
@@ -47,9 +48,12 @@ fun Application.configureAuthentication(config: ApplicationConfig) {
                     .build()
             )
             validate { credential ->
-                if (credential.payload.getClaim("username").asString() != null)
-                    JWTPrincipal(credential.payload)
-                else null
+                val username = credential.payload.getClaim("username").asString() ?: return@validate null
+                // #654: revocation — the token's version must match the user's current one. A token
+                // from before #654 has no claim and counts as 0 (the column's default), so nobody is
+                // logged out by the rollout. Unknown user ⇒ null ⇒ rejected.
+                val tokenVersion = credential.payload.getClaim(Tokens.VERSION_CLAIM).asInt() ?: 0
+                if (Tokens.currentVersion(username) == tokenVersion) JWTPrincipal(credential.payload) else null
             }
         }
     }

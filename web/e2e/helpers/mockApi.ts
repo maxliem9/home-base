@@ -53,6 +53,8 @@ declare const Buffer: {
 // fine for most specs. Specs that exercise partner semantics (cross-person confirm
 // dialogs, "Für {name}" timer starts) log in with this token instead: me = "max",
 // and the mock's default entry user "alice" becomes the partner.
+/** The fresh token PUT /users/me/password hands back (#654) — same identity, distinguishable value. */
+export const ROTATED_TOKEN = ['e30', Buffer.from(JSON.stringify({ username: 'max', tv: 1 })).toString('base64'), 'sig'].join('.')
 export const TOKEN_MAX = ['e30', Buffer.from(JSON.stringify({ username: 'max' })).toString('base64'), 'sig'].join('.')
 
 // 1×1 transparent PNG, served for note-image GETs so <AuthedImage>'s
@@ -180,6 +182,9 @@ export class MockApi {
   private nextImageUploadStatus: number | null = null
   // same one-shot forced status for the next note-attachment upload (#431).
   private nextAttachmentUploadStatus: number | null = null
+  // one-shot forced backend rejections (#632): the next request matching method (+ optional path)
+  // is answered with ErrorResponse(code, message) and the given status, without touching state.
+  private pendingFailures: { method: string; path?: string | RegExp; code: string; status: number; message: string }[] = []
   // optional gate that holds the NEXT note-image upload until releaseImageUpload()
   // is called — lets a test type into the editor *while the upload is in flight*
   // and prove the in-flight edits survive (#146 stale-draft regression).
@@ -242,6 +247,21 @@ export class MockApi {
   seedEvents(events: CalendarEvent[]): this {
     this.events = events.map((e) => ({ ...e }))
     return this
+  }
+
+  /**
+   * Reject the NEXT request with this HTTP method (and, if given, a path matching `path` — substring
+   * or RegExp) with the backend's ErrorResponse(code, message) — one-shot, state untouched (#632).
+   * E.g. `mock.failNext('PUT', 'INVALID_RECURRENCE', { path: '/todos/t1' })`.
+   */
+  failNext(method: string, code: string, opts: { path?: string | RegExp; status?: number; message?: string } = {}): this {
+    this.pendingFailures.push({ method: method.toUpperCase(), path: opts.path, code, status: opts.status ?? 400, message: opts.message ?? code })
+    return this
+  }
+
+  /** Shorthand: reject the next PUT (any path unless given) with ErrorResponse(code) (#632). */
+  failNextPut(code: string, opts: { path?: string | RegExp; status?: number; message?: string } = {}): this {
+    return this.failNext('PUT', code, opts)
   }
 
   /** Force the HTTP status of the NEXT note-attachment upload (e.g. 413/415) — one-shot (#431). */
@@ -580,6 +600,14 @@ export class MockApi {
     const path = url.pathname
     const method = req.method()
 
+    // forced one-shot rejections (#632) — before any handler, so no state changes
+    const failIdx = this.pendingFailures.findIndex((f) =>
+      f.method === method && (f.path == null || (typeof f.path === 'string' ? path.includes(f.path) : f.path.test(path))))
+    if (failIdx >= 0) {
+      const [f] = this.pendingFailures.splice(failIdx, 1)
+      return this.json(route, { code: f.code, message: f.message }, f.status)
+    }
+
     // Auth
     if (path.endsWith('/auth/login') && method === 'POST') {
       const { username, password } = JSON.parse(req.postData() ?? '{}')
@@ -722,12 +750,18 @@ export class MockApi {
     }
 
     // Change own password (#100). Mirrors UserRoutes: WEAK_PASSWORD (<8 chars),
-    // INVALID_PASSWORD (current wrong), else 204 and the stored password updates.
+    // INVALID_PASSWORD (current wrong), else 200 with a fresh token (#654: the change revokes all
+    // sessions; the caller's device switches to the returned one) and the stored password updates.
     if (path.endsWith('/users/me/password') && method === 'PUT') {
       const b = JSON.parse(req.postData() ?? '{}')
       if ((b.newPassword ?? '').length < 8) return this.json(route, { code: 'WEAK_PASSWORD', message: 'short' }, 400)
       if (b.currentPassword !== this.password) return this.json(route, { code: 'INVALID_PASSWORD', message: 'wrong' }, 400)
       this.password = b.newPassword
+      return this.json(route, { token: ROTATED_TOKEN })
+    }
+
+    // "Überall abmelden" (#654): revokes every session of the caller — 204.
+    if (path.endsWith('/users/me/logout-all') && method === 'POST') {
       return route.fulfill({ status: 204, body: '' })
     }
 

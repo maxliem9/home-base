@@ -1,14 +1,13 @@
 package com.homebase.routes
 
 import com.homebase.db.dbQuery
-import com.auth0.jwt.JWT
-import com.auth0.jwt.algorithms.Algorithm
 import com.homebase.model.ErrorResponse
 import com.homebase.model.LoginRequest
 import com.homebase.model.TokenResponse
 import com.homebase.db.UsersTable
 import com.homebase.security.LoginThrottler
 import com.homebase.security.Passwords
+import com.homebase.security.Tokens
 import com.homebase.security.clientKey
 import io.ktor.http.*
 import io.ktor.server.application.*
@@ -66,18 +65,6 @@ fun Route.authRoutes(throttler: LoginThrottler, trustedProxyCount: Int) {
 
         throttler.recordSuccess(key)
 
-        val secret = config.property("jwt.secret").getString()
-        val issuer = config.property("jwt.issuer").getString()
-        val audience = config.property("jwt.audience").getString()
-
-        // No `exp` claim: sessions don't time out — a user stays signed in until they log out
-        // explicitly (private 2-user household; an expiring token kept logging the phone out).
-        val token = JWT.create()
-            .withAudience(audience)
-            .withIssuer(issuer)
-            .withClaim("username", request.username)
-            .sign(Algorithm.HMAC256(secret))
-
-        call.respond(TokenResponse(token))
+        call.respond(TokenResponse(Tokens.issue(config, request.username, user[UsersTable.tokenVersion])))
     }
 }

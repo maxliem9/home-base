@@ -1049,3 +1049,19 @@ test.describe('Notes', () => {
     expect(liMargin).toBe('5px')
   })
 })
+
+test.describe('Note images on touch', () => {
+  // desktop-sized viewport keeps the two-pane notes layout; touch + mobile emulation flips (hover: none) (#657)
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 1280, height: 800 } })
+
+  test('shows the image delete button without hover', async ({ page }) => {
+    await openNotes(page, new MockApi().seedNotes([note({
+      id: 'n1',
+      title: 'Urlaubsfotos',
+      images: [noteImage({ id: 'img1', noteId: 'n1', originalName: 'strand.png' })],
+    })]))
+    expect(await page.evaluate(() => matchMedia('(hover: none)').matches)).toBe(true)
+    await editNote(page, /Urlaubsfotos/)
+    await expect(page.locator('.hb-note-thumb').getByRole('button', { name: 'Bild entfernen' })).toHaveCSS('opacity', '1')
+  })
+})

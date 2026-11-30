@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { MockApi, TOKEN, TOKEN_MAX } from './helpers/mockApi'
+import { MockApi, ROTATED_TOKEN, TOKEN, TOKEN_MAX } from './helpers/mockApi'
 
 /** Logs in and lands on the dashboard with the mock backend installed. */
 async function openApp(page: Page, mock: MockApi) {
@@ -77,6 +77,26 @@ test.describe('Settings — Konto (#100)', () => {
     expect((await reqP).postDataJSON()).toEqual({ currentPassword: 'geheim', newPassword: 'neuespasswort' })
 
     await expect(body.getByText('Passwort geändert')).toBeVisible()
+    // #654: the change revoked all sessions — this device switched to the fresh token it got back
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('homebase_token'))).toBe(ROTATED_TOKEN)
+    const next = page.waitForRequest((r) => r.url().includes('/api/v1/') && r.method() === 'GET')
+    await page.locator('.hb-settings-nav').getByRole('button', { name: 'Haushalt' }).click()
+    expect((await next).headers()['authorization']).toBe(`Bearer ${ROTATED_TOKEN}`)
+  })
+
+  test('"Überall abmelden" asks first, then revokes all sessions and signs this device out (#654)', async ({ page }) => {
+    await openKonto(page, new MockApi())
+    const body = page.locator('.hb-settings-body')
+    await body.getByRole('button', { name: 'Überall abmelden' }).click()
+    const dialog = page.locator('.hb-modal')
+    await expect(dialog).toContainText('Wirklich auf allen Geräten abmelden?')
+
+    const req = page.waitForRequest((r) => r.url().endsWith('/users/me/logout-all') && r.method() === 'POST')
+    await dialog.getByRole('button', { name: 'Überall abmelden' }).click()
+    await req
+    // back on the login screen, token gone
+    await expect(page.getByRole('button', { name: 'Anmelden' })).toBeVisible()
+    expect(await page.evaluate(() => localStorage.getItem('homebase_token'))).toBeNull()
   })
 
   test('surfaces the backend error when the current password is wrong', async ({ page }) => {
@@ -128,13 +148,13 @@ test.describe('Settings — Konto (#100)', () => {
 
     // picking "Dunkel" PUTs the pref and flips the document immediately
     const reqP = page.waitForRequest((r) => r.url().endsWith('/user-prefs/theme') && r.method() === 'PUT')
-    await body.getByRole('tab', { name: 'Dunkel', exact: true }).click()
+    await body.getByRole('radio', { name: 'Dunkel', exact: true }).click()
     expect((await reqP).postDataJSON()).toEqual({ value: 'dark' })
     await expect(html).toHaveAttribute('data-theme', 'dark')
 
     // switching back to "Hell" persists + applies again
     const reqP2 = page.waitForRequest((r) => r.url().endsWith('/user-prefs/theme') && r.method() === 'PUT')
-    await body.getByRole('tab', { name: 'Hell', exact: true }).click()
+    await body.getByRole('radio', { name: 'Hell', exact: true }).click()
     expect((await reqP2).postDataJSON()).toEqual({ value: 'light' })
     await expect(html).toHaveAttribute('data-theme', 'light')
   })
@@ -204,7 +224,7 @@ test.describe('Settings — Konto (#100)', () => {
     await expect(page.locator('html')).toHaveAttribute('lang', 'de')
 
     // Switching to "Englisch" re-renders every consumer live (no reload).
-    await body.getByRole('tab', { name: 'Englisch', exact: true }).click()
+    await body.getByRole('radio', { name: 'Englisch', exact: true }).click()
     await expect(body.getByRole('heading', { name: 'Language' })).toBeVisible()
     await expect(page.locator('.hb-sidebar').getByRole('button', { name: 'Tasks' })).toBeVisible()
     // …and the lang attribute follows the switch (#208).

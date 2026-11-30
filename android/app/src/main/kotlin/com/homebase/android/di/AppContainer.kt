@@ -66,7 +66,7 @@ class AppContainer(context: Context) {
     // interceptor → okHttpClient → api → authRepository forbids referencing authRepository directly in
     // the client builder; it is wired to AuthRepository.onUnauthorized once that exists (below).
     // @Volatile: invoked from OkHttp dispatcher threads, like currentToken.
-    @Volatile private var onUnauthorized: () -> Unit = {}
+    @Volatile private var onUnauthorized: (String) -> Unit = {}
 
     /**
      * Resolves a repository [AppError] (carried by an ApiException) to a localized string via
@@ -82,7 +82,7 @@ class AppContainer(context: Context) {
     }
 
     private val okHttpClient = OkHttpClient.Builder()
-        .addInterceptor(AuthInterceptor({ currentToken }, { onUnauthorized() }))
+        .addInterceptor(AuthInterceptor({ currentToken }, { onUnauthorized(it) }))
         .addInterceptor(HttpLoggingInterceptor().apply {
             level = if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.BODY
                     else HttpLoggingInterceptor.Level.NONE
@@ -118,7 +118,7 @@ class AppContainer(context: Context) {
     val authRepository = AuthRepository(context, api) { token -> currentToken = token }
         // Break the interceptor→client→api→repo cycle: the interceptor's onUnauthorized indirection
         // (above) is pointed at the repo's session-expiry handler now that the repo exists (#501).
-        .also { repo -> onUnauthorized = repo::onUnauthorized }
+        .also { repo -> onUnauthorized = { token -> repo.onUnauthorized(token) } }
 
     val configRepository = ConfigRepository(api)
 

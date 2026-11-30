@@ -199,23 +199,47 @@ export function SegmentedControl<T extends string>({
   value: T
   onChange: (v: T) => void
   options: SegOption<T>[]
-  // names the tablist for assistive tech; pass one when there's no associated visible label
+  // names the group for assistive tech; pass one when there's no associated visible label
   ariaLabel?: string
 }) {
+  // #641: a single-choice switch, not tabs (no tabpanels) ⇒ WAI-ARIA radiogroup: one tab stop on the
+  // checked option, arrow keys/Home/End move and select (roving tabindex).
+  const refs = useRef<(HTMLButtonElement | null)[]>([])
+  const current = options.findIndex((o) => o.value === value)
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    const last = options.length - 1
+    const from = current < 0 ? 0 : current
+    const next =
+      e.key === 'ArrowRight' || e.key === 'ArrowDown' ? (from >= last ? 0 : from + 1)
+      : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? (from <= 0 ? last : from - 1)
+      : e.key === 'Home' ? 0
+      : e.key === 'End' ? last
+      : null
+    if (next == null) return
+    e.preventDefault()
+    onChange(options[next].value)
+    refs.current[next]?.focus()
+  }
   return (
-    <div className="hb-seg" role="tablist" aria-label={ariaLabel}>
-      {options.map((o) => (
-        <button
-          key={o.value}
-          role="tab"
-          aria-selected={value === o.value}
-          className={`hb-seg__item${value === o.value ? ' is-active' : ''}`}
-          onClick={() => onChange(o.value)}
-        >
-          {o.label}
-          {o.count != null && <span className="hb-seg__count">{o.count}</span>}
-        </button>
-      ))}
+    <div className="hb-seg" role="radiogroup" aria-label={ariaLabel} onKeyDown={onKeyDown}>
+      {options.map((o, i) => {
+        const checked = value === o.value
+        return (
+          <button
+            key={o.value}
+            ref={(el) => { refs.current[i] = el }}
+            type="button"
+            role="radio"
+            aria-checked={checked}
+            tabIndex={checked || (current < 0 && i === 0) ? 0 : -1}
+            className={`hb-seg__item${checked ? ' is-active' : ''}`}
+            onClick={() => onChange(o.value)}
+          >
+            {o.label}
+            {o.count != null && <span className="hb-seg__count">{o.count}</span>}
+          </button>
+        )
+      })}
     </div>
   )
 }
