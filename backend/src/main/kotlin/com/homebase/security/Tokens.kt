@@ -8,7 +8,6 @@ import io.ktor.server.config.ApplicationConfig
 import org.jetbrains.exposed.sql.SqlExpressionBuilder.plus
 import org.jetbrains.exposed.sql.selectAll
 import org.jetbrains.exposed.sql.update
-import java.util.Date
 
 /**
  * JWT issuing + per-user revocation (#654). Each token carries the user's `token_version` as the
@@ -19,7 +18,6 @@ import java.util.Date
  */
 object Tokens {
     const val VERSION_CLAIM = "tv"
-    private const val LIFETIME_MS = 30L * 24 * 60 * 60 * 1000
 
     fun issue(config: ApplicationConfig, username: String, version: Int): String =
         JWT.create()
@@ -27,7 +25,8 @@ object Tokens {
             .withIssuer(config.property("jwt.issuer").getString())
             .withClaim("username", username)
             .withClaim(VERSION_CLAIM, version)
-            .withExpiresAt(Date(System.currentTimeMillis() + LIFETIME_MS))
+            // No `exp`: sessions don't time out — they end only via logout or [revokeAll]
+            // (an expiring token kept logging the phone out after 30 days).
             .sign(Algorithm.HMAC256(config.property("jwt.secret").getString()))
 
     /** The user's current token version, or null if the user doesn't exist (any token is then invalid). */
