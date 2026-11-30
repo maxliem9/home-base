@@ -267,6 +267,7 @@ class ErrorCodeMappingRobolectricTest {
             AppError.LOGIN_THROTTLED to "Zu viele Versuche – bitte später erneut versuchen.",
             AppError.PASSWORD_WRONG to "Aktuelles Passwort ist falsch.",
             AppError.PASSWORD_SAVE_FAILED to "Passwort konnte nicht geändert werden.",
+            AppError.LOGOUT_ALL_FAILED to "Abmelden fehlgeschlagen.",
             AppError.TODO_INVALID to "Aufgabe unvollständig – Titel oder Zuständige:r/Fälligkeit angeben.",
             AppError.TODO_INVALID_STATUS to "Ungültiger Status.",
             AppError.TODO_INVALID_PRIORITY to "Ungültige Priorität.",

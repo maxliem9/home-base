@@ -673,6 +673,9 @@
     <string name="settings_logout">Sign out</string>
     <string name="settings_logout_hint">Ends the session on this device. You will need to sign in again.</string>
     <string name="settings_logout_confirm">You will be signed out and must sign in again afterwards.</string>
+    <string name="settings_logout_all">Sign out everywhere</string>
+    <string name="settings_logout_all_hint">Ends all your sessions – on every device, calendar subscriptions included. A password change does this automatically (this device stays signed in).</string>
+    <string name="settings_logout_all_confirm">Really sign out on all devices? This device is signed out too, and calendar subscription links stop working.</string>
 
     <string name="settings_avatar_title">Avatar colour</string>
     <string name="settings_avatar_hint">Your colour for avatars – also visible to your partner. Applies instantly.</string>
@@ -791,6 +794,7 @@
     <string name="error_login_throttled">Too many attempts – please try again later.</string>
     <string name="error_password_wrong">Current password is incorrect.</string>
     <string name="error_password_save_failed">Password could not be changed.</string>
+    <string name="error_logout_all_failed">Sign-out failed.</string>
     <string name="error_todo_invalid">Task incomplete – provide a title or an assignee/due date.</string>
     <string name="error_todo_invalid_status">Invalid status.</string>
     <string name="error_todo_invalid_priority">Invalid priority.</string>

@@ -89,16 +89,42 @@ class AuthRepository(
     }
 
     /**
-     * Change the signed-in user's password (PUT /users/me/password, #101). The JWT is stateless and
-     * stays valid, so no re-login. The UI pre-checks length ≥ 8 and the confirm match, so the only
-     * 400 reaching here is a wrong current password. Maps failures to German text.
+     * Change the signed-in user's password (PUT /users/me/password, #101). #654: the change revokes
+     * every session of the user and returns a fresh token, which replaces the stored one so this
+     * device stays signed in (in-flight requests with the old token that 401 are ignored by
+     * [com.homebase.android.data.api.AuthInterceptor], since the live token no longer matches). The
+     * UI pre-checks length ≥ 8 and the confirm match, so the only 400 reaching here is a wrong
+     * current password.
      */
     suspend fun changePassword(currentPassword: String, newPassword: String): Result<Unit> =
         withContext(Dispatchers.IO) {
             apiCatching(mapHttpError = {
                 if (it.code() == 400) AppError.PASSWORD_WRONG else AppError.PASSWORD_SAVE_FAILED
-            }) { api.changePassword(ChangePasswordRequest(currentPassword, newPassword)) }
+            }) {
+                val fresh = api.changePassword(ChangePasswordRequest(currentPassword, newPassword)).token
+                prefs.edit().putString(KEY_TOKEN, fresh).commit()
+                onTokenChange(fresh)
+                _state.value = AuthState.LoggedIn(fresh)
+            }
         }
+
+    /**
+     * „Überall abmelden" (#654): revoke every session of this user server-side, then sign this
+     * device out too. A 401 means this token was already revoked — signed out either way.
+     */
+    suspend fun logoutAll(): Result<Unit> = withContext(Dispatchers.IO) {
+        var alreadyRevoked = false
+        val result = apiCatching(mapHttpError = {
+            if (it.code() == 401) alreadyRevoked = true
+            AppError.LOGOUT_ALL_FAILED
+        }) { api.logoutAll() }
+        if (result.isSuccess || alreadyRevoked) {
+            logout()
+            Result.success(Unit)
+        } else {
+            result
+        }
+    }
 
     suspend fun logout() = withContext(Dispatchers.IO) {
         prefs.edit().remove(KEY_TOKEN).commit()
@@ -116,9 +142,15 @@ class AuthRepository(
      * no-op once already logged out, so a burst of parallel 401s collapses to a single logout (and
      * [logout] itself is idempotent, covering the race where several slip past the guard).
      */
-    fun onUnauthorized() {
+    fun onUnauthorized(staleToken: String? = null) {
         if (_state.value is AuthState.LoggedOut) return
-        scope.launch { logout() }
+        scope.launch {
+            // #673 review: a 401 for the old token can land while a password change swaps in the fresh
+            // one — by the time this runs, only log out if the rejected token is still the live one.
+            val live = (_state.value as? AuthState.LoggedIn)?.token
+            if (staleToken != null && live != staleToken) return@launch
+            logout()
+        }
     }
 
     private companion object {

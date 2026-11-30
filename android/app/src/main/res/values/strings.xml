@@ -685,6 +685,9 @@
     <string name="settings_logout">Abmelden</string>
     <string name="settings_logout_hint">Beendet die Sitzung auf diesem Gerät. Du musst dich danach erneut anmelden.</string>
     <string name="settings_logout_confirm">Du wirst abgemeldet und musst dich danach erneut anmelden.</string>
+    <string name="settings_logout_all">Überall abmelden</string>
+    <string name="settings_logout_all_hint">Beendet alle deine Sitzungen – auf allen Geräten, auch Kalender-Abos. Ein Passwortwechsel tut das automatisch (dieses Gerät bleibt dabei angemeldet).</string>
+    <string name="settings_logout_all_confirm">Wirklich auf allen Geräten abmelden? Auch dieses Gerät wird abgemeldet, Kalender-Abo-Links funktionieren nicht mehr.</string>
 
     <string name="settings_avatar_title">Avatar-Farbe</string>
     <string name="settings_avatar_hint">Deine Farbe für Avatare – auch für deinen Partner sichtbar. Sofort wirksam.</string>
@@ -803,6 +806,7 @@
     <string name="error_login_throttled">Zu viele Versuche – bitte später erneut versuchen.</string>
     <string name="error_password_wrong">Aktuelles Passwort ist falsch.</string>
     <string name="error_password_save_failed">Passwort konnte nicht geändert werden.</string>
+    <string name="error_logout_all_failed">Abmelden fehlgeschlagen.</string>
     <string name="error_todo_invalid">Aufgabe unvollständig – Titel oder Zuständige:r/Fälligkeit angeben.</string>
     <string name="error_todo_invalid_status">Ungültiger Status.</string>
     <string name="error_todo_invalid_priority">Ungültige Priorität.</string>
