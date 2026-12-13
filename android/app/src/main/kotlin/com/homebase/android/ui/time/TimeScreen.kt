@@ -264,7 +264,7 @@ fun TimeScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Text(stringResource(R.string.time_section_projects).uppercase(), style = HbType.sectionLabel, color = Hb.ink3)
+                Text(stringResource(R.string.time_section_projects), style = HbType.sectionLabel, color = Hb.ink3)
                 Row(
                     Modifier
                         .clip(HbRadiusSm)
@@ -318,7 +318,7 @@ fun TimeScreen(
 
             // --- Letzte Einträge ---
             Text(
-                stringResource(R.string.time_section_recent).uppercase(),
+                stringResource(R.string.time_section_recent),
                 style = HbType.sectionLabel,
                 color = Hb.ink3,
                 modifier = Modifier.padding(horizontal = 18.dp).padding(start = 2.dp),
@@ -474,8 +474,8 @@ private fun RunningHero(
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Box(Modifier.size(9.dp).clip(HbPill).background(Hb.clay))
             Text(
-                stringResource(R.string.time_running).uppercase(),
-                style = HbType.eyebrow.copy(fontWeight = FontWeight.Bold, letterSpacing = 0.05.em),
+                stringResource(R.string.time_running),
+                style = HbType.eyebrow.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.05.em),
                 color = Hb.accentInk,
             )
             Spacer(Modifier.weight(1f))
@@ -507,7 +507,7 @@ private fun RunningHero(
         if (!running.description.isNullOrBlank()) {
             Text(
                 running.description!!,
-                style = HbType.body.copy(fontSize = 14.5.sp),
+                style = HbType.body.copy(fontSize = 14.sp),
                 color = Hb.ink2,
                 modifier = Modifier.padding(top = 6.dp),
                 maxLines = 2,
@@ -554,7 +554,7 @@ private fun IdleHero() {
             .padding(22.dp),
     ) {
         Text(
-            stringResource(R.string.time_idle_title).uppercase(),
+            stringResource(R.string.time_idle_title),
             style = HbType.eyebrow.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 0.05.em),
             color = Hb.ink3,
         )
@@ -604,7 +604,7 @@ private fun PartnerTimerCard(
                 Column(Modifier.weight(1f)) {
                     Text(
                         project?.name ?: stringResource(R.string.time_project_fallback),
-                        style = HbType.rowTitle.copy(fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold),
+                        style = HbType.rowTitle.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
                         color = Hb.ink,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -634,7 +634,7 @@ private fun PartnerTimerCard(
                 Column(Modifier.weight(1f)) {
                     Text(
                         displayName(user),
-                        style = HbType.rowTitle.copy(fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold),
+                        style = HbType.rowTitle.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
                         color = Hb.ink,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -744,7 +744,7 @@ private fun WeekBalanceBlock(u: UserForecastDto, projectsById: Map<String, Proje
             HbAvatar(u.userId, size = 24.dp)
             Text(
                 displayName(u.userId),
-                style = HbType.rowTitle.copy(fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold),
+                style = HbType.rowTitle.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
                 color = Hb.ink,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
@@ -752,7 +752,7 @@ private fun WeekBalanceBlock(u: UserForecastDto, projectsById: Map<String, Proje
             )
             Text(
                 "${Format.hoursMinutes(done)} / ${Format.hoursMinutes(u.weekTargetSeconds)}",
-                style = HbType.mono.copy(fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold),
+                style = HbType.mono.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
                 color = Hb.ink,
             )
             if (!weekOver) {
@@ -847,7 +847,7 @@ private fun WeekBalanceBlock(u: UserForecastDto, projectsById: Map<String, Proje
                         )
                         Text(
                             "${Format.hoursMinutes(p.recordedSeconds + p.creditedSeconds)} / ${Format.hoursMinutes((p.weeklyHours * 3600).roundToLong())}",
-                            style = HbType.mono.copy(fontSize = 12.5.sp),
+                            style = HbType.mono.copy(fontSize = 13.sp),
                             color = Hb.ink3,
                         )
                         Text(
@@ -1025,7 +1025,7 @@ internal fun TargetsSheet(
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         HbAvatar(user, size = 22.dp)
-                        Text(displayName(user).uppercase(), style = HbType.sectionLabel, color = Hb.ink3)
+                        Text(displayName(user), style = HbType.sectionLabel, color = Hb.ink3)
                     }
                     // column headers
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -1195,7 +1195,7 @@ private fun ProjectCard(
                 Box(Modifier.size(11.dp).clip(HbPill).background(Format.parseColor(project.color)))
                 Text(
                     project.name,
-                    style = HbType.rowTitle.copy(fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold),
+                    style = HbType.rowTitle.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
                     color = Hb.ink,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -1290,14 +1290,14 @@ private fun EntriesByDay(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Text(
-                    label.uppercase(),
-                    style = HbType.small.copy(fontSize = 11.5.sp, fontWeight = FontWeight.Bold, letterSpacing = 0.06.em),
+                    label,
+                    style = HbType.small.copy(fontSize = 12.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.06.em),
                     color = Hb.ink3,
                 )
                 Box(Modifier.weight(1f).size(1.dp).background(Hb.lineSoft))
                 Text(
                     stringResource(R.string.time_day_sum, Format.durationLong(daySum)),
-                    style = HbType.small.copy(fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold),
+                    style = HbType.small.copy(fontSize = 13.sp, fontWeight = FontWeight.SemiBold),
                     color = Hb.ink2,
                 )
             }
@@ -1345,7 +1345,7 @@ private fun EntryRow(
                 Row {
                     Text(
                         title,
-                        style = HbType.rowTitle.copy(fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold),
+                        style = HbType.rowTitle.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
                         color = Hb.ink,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -1353,7 +1353,7 @@ private fun EntryRow(
                     if (showProjectName && !entry.description.isNullOrBlank()) {
                         Text(
                             " · ${entry.description}",
-                            style = HbType.rowTitle.copy(fontSize = 14.5.sp, fontWeight = FontWeight.Normal),
+                            style = HbType.rowTitle.copy(fontSize = 14.sp, fontWeight = FontWeight.Normal),
                             color = Hb.ink3,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -1371,7 +1371,7 @@ private fun EntryRow(
             }
             Text(
                 Format.durationLong(duration),
-                style = HbType.mono.copy(fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold),
+                style = HbType.mono.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
                 color = Hb.ink2,
             )
             // Edit/split/delete are offered on EVERY entry — also the partner's (the
@@ -1766,7 +1766,7 @@ private fun SplitEntrySheet(
                     // part two of a running timer has no end yet
                     stoppedAt?.let { Format.clockOfDay(it) } ?: stringResource(R.string.time_running),
                 ),
-                style = HbType.mono.copy(fontSize = 13.5.sp),
+                style = HbType.mono.copy(fontSize = 14.sp),
                 color = Hb.ink3,
             )
         }
@@ -1993,7 +1993,7 @@ private fun ProjectDetailSheet(
                         HbAvatar(userId, size = 24.dp)
                         Text(
                             displayName(userId),
-                            style = HbType.label.copy(fontSize = 13.5.sp),
+                            style = HbType.label.copy(fontSize = 14.sp),
                             color = Hb.ink,
                         )
                         Text(
@@ -2008,7 +2008,7 @@ private fun ProjectDetailSheet(
 
         // Pro Woche
         if (weeks.isNotEmpty()) {
-            Text(stringResource(R.string.time_per_week).uppercase(), style = HbType.sectionLabel, color = Hb.ink3)
+            Text(stringResource(R.string.time_per_week), style = HbType.sectionLabel, color = Hb.ink3)
             if (hasTarget) {
                 BalanceSection(from = balanceFrom, onFromChange = { balanceFrom = it }, balance = balance)
             }
@@ -2021,7 +2021,7 @@ private fun ProjectDetailSheet(
 
         // Alle Einträge
         if (finished.isNotEmpty()) {
-            Text(stringResource(R.string.time_all_entries).uppercase(), style = HbType.sectionLabel, color = Hb.ink3)
+            Text(stringResource(R.string.time_all_entries), style = HbType.sectionLabel, color = Hb.ink3)
             EntriesByDay(
                 entries = finished.sortedByDescending { it.startedAt },
                 projectsById = mapOf(project.id to project),
@@ -2045,7 +2045,7 @@ private fun FactTile(value: String, label: String, modifier: Modifier = Modifier
     ) {
         Text(
             value,
-            style = HbType.cardTitle.copy(fontSize = 20.sp, fontWeight = FontWeight.Bold, lineHeight = 22.sp),
+            style = HbType.cardTitle.copy(fontSize = 20.sp, fontWeight = FontWeight.SemiBold, lineHeight = 22.sp),
             color = Hb.ink,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
@@ -2062,13 +2062,13 @@ private fun WeekRow(week: WeekStat, busiest: Long, today: LocalDate, parts: Map<
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
                 weekLabel(week.weekStart, today),
-                style = HbType.rowTitle.copy(fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold),
+                style = HbType.rowTitle.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
                 color = Hb.ink,
             )
             Spacer(Modifier.weight(1f))
             Text(
                 Format.durationLong(week.totalSeconds),
-                style = HbType.label.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold),
+                style = HbType.label.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
                 color = Hb.ink,
             )
         }
@@ -2181,7 +2181,7 @@ private fun BalanceSection(from: LocalDate, onFromChange: (LocalDate) -> Unit, b
     val fromWeek = from.with(DayOfWeek.MONDAY)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(stringResource(R.string.time_balance_from), style = HbType.label.copy(fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold), color = Hb.ink2)
+            Text(stringResource(R.string.time_balance_from), style = HbType.label.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold), color = Hb.ink2)
             Box(Modifier.width(150.dp)) { DateField(from, onFromChange) }
         }
         if (fromWeek != from) {
@@ -2207,7 +2207,7 @@ private fun BalanceSection(from: LocalDate, onFromChange: (LocalDate) -> Unit, b
                         horizontalArrangement = Arrangement.spacedBy(9.dp),
                     ) {
                         HbAvatar(userId, size = 24.dp)
-                        Text(displayName(userId), style = HbType.label.copy(fontSize = 13.5.sp), color = Hb.ink)
+                        Text(displayName(userId), style = HbType.label.copy(fontSize = 14.sp), color = Hb.ink)
                         Text(
                             when {
                                 b >= 30 -> "+" + Format.durationLong(b)

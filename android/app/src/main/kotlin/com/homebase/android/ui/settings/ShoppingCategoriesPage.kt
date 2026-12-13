@@ -142,7 +142,7 @@ internal fun CategoriesCard(
                     )
                     Text(
                         hintText,
-                        style = HbType.small.copy(fontSize = 12.5.sp),
+                        style = HbType.small.copy(fontSize = 13.sp),
                         color = Hb.ink3,
                     )
                 }
@@ -157,8 +157,8 @@ internal fun CategoriesCard(
             }
 
             when {
-                loading -> Text(stringResource(R.string.common_loading), style = HbType.small.copy(fontSize = 12.5.sp), color = Hb.ink3)
-                categories.isEmpty() -> Text(stringResource(R.string.settings_shopping_cats_empty), style = HbType.small.copy(fontSize = 12.5.sp), color = Hb.ink3)
+                loading -> Text(stringResource(R.string.common_loading), style = HbType.small.copy(fontSize = 13.sp), color = Hb.ink3)
+                categories.isEmpty() -> Text(stringResource(R.string.settings_shopping_cats_empty), style = HbType.small.copy(fontSize = 13.sp), color = Hb.ink3)
                 else -> Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     categories.forEachIndexed { i, c ->
                         CategoryRow(
@@ -239,7 +239,7 @@ private fun CategoryEditor(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
-            stringResource(if (draft.key != null) R.string.settings_shopping_cat_edit else R.string.settings_shopping_cat_new).uppercase(),
+            stringResource(if (draft.key != null) R.string.settings_shopping_cat_edit else R.string.settings_shopping_cat_new),
             style = HbType.sectionLabel,
             color = Hb.ink3,
         )
@@ -301,7 +301,7 @@ internal fun RulesCard(
                     )
                     Text(
                         hintText,
-                        style = HbType.small.copy(fontSize = 12.5.sp),
+                        style = HbType.small.copy(fontSize = 13.sp),
                         color = Hb.ink3,
                     )
                 }
@@ -322,8 +322,8 @@ internal fun RulesCard(
             }
 
             when {
-                loading -> Text(stringResource(R.string.common_loading), style = HbType.small.copy(fontSize = 12.5.sp), color = Hb.ink3)
-                rules.isEmpty() -> Text(stringResource(R.string.settings_shopping_rules_empty), style = HbType.small.copy(fontSize = 12.5.sp), color = Hb.ink3)
+                loading -> Text(stringResource(R.string.common_loading), style = HbType.small.copy(fontSize = 13.sp), color = Hb.ink3)
+                rules.isEmpty() -> Text(stringResource(R.string.settings_shopping_rules_empty), style = HbType.small.copy(fontSize = 13.sp), color = Hb.ink3)
                 else -> Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     rules.forEach { r ->
                         RuleRow(
@@ -394,7 +394,7 @@ private fun RuleEditor(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
-            stringResource(if (draft.editingName != null) R.string.settings_shopping_rule_edit else R.string.settings_shopping_rule_new).uppercase(),
+            stringResource(if (draft.editingName != null) R.string.settings_shopping_rule_edit else R.string.settings_shopping_rule_new),
             style = HbType.sectionLabel,
             color = Hb.ink3,
         )

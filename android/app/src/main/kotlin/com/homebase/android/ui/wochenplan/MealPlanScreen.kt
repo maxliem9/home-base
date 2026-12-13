@@ -182,7 +182,7 @@ private fun DayCard(
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 Format.longWeekdayDate(day),
-                style = HbType.body.copy(fontWeight = FontWeight.Bold),
+                style = HbType.body.copy(fontWeight = FontWeight.SemiBold),
                 color = if (today) Hb.accentInk else Hb.ink,
             )
             MEAL_SLOTS.forEach { slot ->
@@ -338,7 +338,7 @@ private fun RecipePickerSheet(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.meal_plan_servings), style = HbType.meta, color = Hb.ink2, modifier = Modifier.weight(1f))
                 HbIconButton(HbIcons.minus, { servings = (servings - 1).coerceAtLeast(1) }, iconSize = 18.dp, contentDescription = stringResource(R.string.cd_decrease))
-                Text("$servings", style = HbType.body.copy(fontWeight = FontWeight.Bold), color = Hb.ink, modifier = Modifier.width(28.dp), maxLines = 1)
+                Text("$servings", style = HbType.body.copy(fontWeight = FontWeight.SemiBold), color = Hb.ink, modifier = Modifier.width(28.dp), maxLines = 1)
                 HbIconButton(HbIcons.plus, { servings += 1 }, iconSize = 18.dp, contentDescription = stringResource(R.string.cd_increase))
             }
         }

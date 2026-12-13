@@ -100,7 +100,7 @@
     <string name="family_calendar_subscribe_title">Subscribe in your calendar</string>
     <string name="family_calendar_subscribe_intro">Subscribe to this feed once in Apple or Google Calendar — due tasks, absences, daycare closures and the meal plan then show up automatically on your phone.</string>
     <string name="family_calendar_subscribe_copy">Copy link</string>
-    <string name="family_calendar_subscribe_copied">Copied!</string>
+    <string name="family_calendar_subscribe_copied">Copied</string>
     <string name="family_calendar_subscribe_share">Share</string>
     <string name="family_calendar_subscribe_note">The link contains your personal access token — do not share it.</string>
     <string name="family_calendar_subscribe_include_label">What should it include?</string>
@@ -121,10 +121,6 @@
     <string name="login_failed">Login failed.</string>
 
     <!-- ===== Dashboard / Today ===== -->
-    <string name="greeting_morning">Good morning</string>
-    <string name="greeting_day">Hello</string>
-    <string name="greeting_evening">Good evening</string>
-    <string name="dashboard_greeting">%1$s,\n%2$s.</string>
     <string name="dashboard_quick_add">Quick capture …</string>
     <string name="dashboard_stat_due_today">Due today</string>
     <string name="dashboard_stat_inbox">In the inbox</string>
@@ -742,8 +738,8 @@
     <!-- Local reminder notifications (#429 Phase 2c) -->
     <string name="reminder_channel_name">Reminders</string>
     <string name="reminder_channel_description">Reminds you about tasks that have a set time.</string>
-    <!-- e.g. "🔔 Reminder: Dentist — due 14:30" -->
-    <string name="reminder_notification_text">🔔 Reminder: %1$s — due %2$s</string>
+    <!-- e.g. "Reminder: Dentist — due 14:30" -->
+    <string name="reminder_notification_text">Reminder: %1$s — due %2$s</string>
 
     <!-- a11y (#499): contentDescription for icon-only buttons so TalkBack announces them.
          Generic actions; context-specific labels live next to their domain. -->

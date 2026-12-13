@@ -530,7 +530,7 @@ private fun ListTabs(
             HbIcon(HbIcons.plus, size = 16.dp, tint = Hb.accentInk)
             Text(
                 stringResource(R.string.todo_new_list_tab),
-                style = HbType.label.copy(fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold),
+                style = HbType.label.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
                 color = Hb.accentInk,
                 maxLines = 1,
             )
@@ -558,7 +558,7 @@ private fun ListTab(
         if (icon != null) HbIcon(icon, size = 14.dp, tint = if (active) Hb.ink else Hb.ink3)
         Text(
             name,
-            style = HbType.label.copy(fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold),
+            style = HbType.label.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
             color = if (active) Hb.ink else Hb.ink3,
             maxLines = 1,
         )
@@ -579,7 +579,7 @@ private fun CountPill(text: String, active: Boolean) {
     ) {
         Text(
             text,
-            style = HbType.mono.copy(fontSize = 11.5.sp, fontWeight = FontWeight.Bold),
+            style = HbType.mono.copy(fontSize = 12.sp, fontWeight = FontWeight.SemiBold),
             color = if (active) Hb.accentInk else Hb.ink2,
         )
     }
@@ -596,10 +596,10 @@ private fun GroupLabel(label: String, count: Int) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(label.uppercase(), style = HbType.sectionLabel, color = Hb.ink3)
+        Text(label, style = HbType.sectionLabel, color = Hb.ink3)
         Text(
             count.toString(),
-            style = HbType.mono.copy(fontSize = 12.5.sp, fontWeight = FontWeight.Bold),
+            style = HbType.mono.copy(fontSize = 13.sp, fontWeight = FontWeight.SemiBold),
             color = Hb.ink3,
         )
     }
@@ -911,7 +911,7 @@ private fun SubtasksPanel(
                 HbCheck(checked = sub.done, onCheckedChange = { onToggle(sub) }, size = 19.dp)
                 Text(
                     sub.title,
-                    style = HbType.body.copy(fontSize = 14.5.sp),
+                    style = HbType.body.copy(fontSize = 14.sp),
                     color = if (sub.done) Hb.ink3 else Hb.ink,
                     textDecoration = if (sub.done) TextDecoration.LineThrough else null,
                     modifier = Modifier.weight(1f),
@@ -937,14 +937,14 @@ private fun SubtasksPanel(
                 value = newSubtask,
                 onValueChange = { newSubtask = it },
                 modifier = Modifier.weight(1f),
-                textStyle = HbType.body.copy(fontSize = 14.5.sp, color = Hb.ink),
+                textStyle = HbType.body.copy(fontSize = 14.sp, color = Hb.ink),
                 singleLine = true,
                 cursorBrush = SolidColor(Hb.accent),
                 decorationBox = { inner ->
                     if (newSubtask.isEmpty()) {
                         Text(
                             stringResource(R.string.todo_add_subtask),
-                            style = HbType.body.copy(fontSize = 14.5.sp, color = Hb.ink3),
+                            style = HbType.body.copy(fontSize = 14.sp, color = Hb.ink3),
                         )
                     }
                     inner()
@@ -1036,7 +1036,7 @@ private fun DoneSection(
                 size = 16.dp,
                 tint = Hb.ink3,
             )
-            Text(stringResource(R.string.todo_done_section).uppercase(), style = HbType.sectionLabel, color = Hb.ink3)
+            Text(stringResource(R.string.todo_done_section), style = HbType.sectionLabel, color = Hb.ink3)
             Box(
                 Modifier
                     .clip(HbPill)
@@ -1045,7 +1045,7 @@ private fun DoneSection(
             ) {
                 Text(
                     todos.size.toString(),
-                    style = HbType.mono.copy(fontSize = 12.5.sp),
+                    style = HbType.mono.copy(fontSize = 13.sp),
                     color = Hb.ink3,
                 )
             }
@@ -1268,7 +1268,7 @@ private fun EditSheet(
             )
             if (recurrenceFreq != null) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(stringResource(R.string.todo_recurrence_every), style = HbType.label.copy(fontSize = 13.5.sp), color = Hb.ink2)
+                    Text(stringResource(R.string.todo_recurrence_every), style = HbType.label.copy(fontSize = 14.sp), color = Hb.ink2)
                     HbTextField(
                         value = intervalText,
                         onValueChange = { intervalText = it.filter(Char::isDigit).take(4) },
@@ -1281,7 +1281,7 @@ private fun EditSheet(
                             "WEEKLY" -> stringResource(R.string.todo_recurrence_weeks)
                             else -> stringResource(R.string.todo_recurrence_months)
                         },
-                        style = HbType.label.copy(fontSize = 13.5.sp),
+                        style = HbType.label.copy(fontSize = 14.sp),
                         color = Hb.ink2,
                     )
                 }
@@ -1338,7 +1338,7 @@ private fun PriorityPick(
         Box(Modifier.size(8.dp).clip(HbPill).background(dotColor))
         Text(
             label,
-            style = HbType.label.copy(fontSize = 13.5.sp),
+            style = HbType.label.copy(fontSize = 14.sp),
             color = if (active) Hb.accentInk else Hb.ink2,
         )
     }
@@ -1376,7 +1376,7 @@ private fun AssigneeChips(assignees: List<String>, householdUsers: List<String>,
                 HbAvatar(user, size = 20.dp)
                 Text(
                     displayName(user),
-                    style = HbType.label.copy(fontSize = 13.5.sp),
+                    style = HbType.label.copy(fontSize = 14.sp),
                     color = if (active) Hb.accentInk else Hb.ink2,
                 )
             }
@@ -1384,7 +1384,7 @@ private fun AssigneeChips(assignees: List<String>, householdUsers: List<String>,
         HbPick(active = assignees.isEmpty(), onClick = { onChange(emptyList()) }) {
             Text(
                 stringResource(R.string.todo_assignee_nobody),
-                style = HbType.label.copy(fontSize = 13.5.sp),
+                style = HbType.label.copy(fontSize = 14.sp),
                 color = if (assignees.isEmpty()) Hb.accentInk else Hb.ink2,
             )
         }
@@ -1466,7 +1466,7 @@ private fun QuickAddBar(
             HbIcon(HbIcons.calendar, size = 14.dp, tint = if (open || hasDetails) Hb.accentInk else Hb.ink3)
             Text(
                 stringResource(R.string.todo_quick_add_details),
-                style = HbType.label.copy(fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold),
+                style = HbType.label.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
                 color = if (open || hasDetails) Hb.accentInk else Hb.ink3,
             )
             if (hasDetails) Box(Modifier.size(6.dp).clip(HbPill).background(Hb.accent))
@@ -1539,7 +1539,7 @@ private fun DueDateField(value: LocalDate?, clearable: Boolean = true, onChange:
             HbIcon(HbIcons.calendar, size = 16.dp, tint = if (value == null) Hb.ink3 else Hb.accentInk)
             Text(
                 text = value?.let { Format.dueFieldLabel(it.toString()) } ?: stringResource(R.string.todo_due_pick),
-                style = HbType.body.copy(fontSize = 14.5.sp),
+                style = HbType.body.copy(fontSize = 14.sp),
                 color = if (value == null) Hb.ink3 else Hb.ink,
             )
         }
@@ -1597,7 +1597,7 @@ private fun DueTimeField(value: LocalTime?, onChange: (LocalTime?) -> Unit) {
             HbIcon(HbIcons.clock, size = 16.dp, tint = if (value == null) Hb.ink3 else Hb.accentInk)
             Text(
                 text = value?.let { Format.hhmm(it) } ?: stringResource(R.string.todo_due_time_pick),
-                style = HbType.body.copy(fontSize = 14.5.sp),
+                style = HbType.body.copy(fontSize = 14.sp),
                 color = if (value == null) Hb.ink3 else Hb.ink,
             )
         }
@@ -1896,9 +1896,9 @@ private fun DoneWindowNote(showAll: Boolean, windowDays: Int, onToggleShowAll: (
     ) {
         Text(
             if (showAll) {
-                stringResource(R.string.todo_done_showing_all).uppercase()
+                stringResource(R.string.todo_done_showing_all)
             } else {
-                stringResource(R.string.todo_done_window_note, windowDays).uppercase()
+                stringResource(R.string.todo_done_window_note, windowDays)
             },
             style = HbType.sectionLabel,
             color = Hb.ink3,

@@ -234,11 +234,11 @@ private fun PersonSummary(s: AbsSummary, hue: Double, uid: String) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)) {
             HbAvatar(uid, size = 30.dp)
             Column(Modifier.weight(1f)) {
-                Text(displayName(uid), style = HbType.rowTitle.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold), color = Hb.ink)
-                Text(stringResource(R.string.absence_summary_meta, AbwCal.stateName(s.state), fmtDays(s.allowance)), style = HbType.small.copy(fontSize = 11.5.sp), color = Hb.ink3)
+                Text(displayName(uid), style = HbType.rowTitle.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold), color = Hb.ink)
+                Text(stringResource(R.string.absence_summary_meta, AbwCal.stateName(s.state), fmtDays(s.allowance)), style = HbType.small.copy(fontSize = 12.sp), color = Hb.ink3)
             }
             Column(horizontalAlignment = Alignment.End) {
-                Text(fmtDays(s.remaining), style = HbType.mono(24.0, FontWeight.Bold), color = oklch(0.55, 0.1, hue))
+                Text(fmtDays(s.remaining), style = HbType.mono(24.0, FontWeight.SemiBold), color = oklch(0.55, 0.1, hue))
                 Text(stringResource(R.string.absence_remaining), style = HbType.eyebrow.copy(fontSize = 10.sp, letterSpacing = 0.05.em), color = Hb.ink3)
             }
         }
@@ -299,7 +299,7 @@ private fun Legend(userIds: List<String>) {
 private fun LegendItem(label: String, swatch: @Composable () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         swatch()
-        Text(label, style = HbType.small.copy(fontSize = 11.5.sp), color = Hb.ink2)
+        Text(label, style = HbType.small.copy(fontSize = 12.sp), color = Hb.ink2)
     }
 }
 
@@ -358,7 +358,7 @@ private fun MonthGrid(
             AbwCal.wdMin().forEach { w ->
                 Text(
                     w, modifier = Modifier.weight(1f), textAlign = TextAlign.Center,
-                    style = HbType.small.copy(fontSize = 10.5.sp, fontWeight = FontWeight.Bold), color = Hb.ink3,
+                    style = HbType.small.copy(fontSize = 11.sp, fontWeight = FontWeight.SemiBold), color = Hb.ink3,
                 )
             }
         }
@@ -446,7 +446,7 @@ private fun MonthChip(uid: String, st: DayState) {
             .background(colorFor(st, dark), RoundedCornerShape(5.dp)).padding(horizontal = 3.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(txt, style = HbType.small.copy(fontSize = 9.5.sp, fontWeight = FontWeight.Black, letterSpacing = (-0.02).em), color = AbwPalette.onFill(dark))
+        Text(txt, style = HbType.small.copy(fontSize = 10.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.02).em), color = AbwPalette.onFill(dark))
     }
 }
 
@@ -498,7 +498,7 @@ private fun YearGrid(
                     Box(Modifier.weight(1f).height(15.dp).background(Hb.surface), contentAlignment = Alignment.Center) {
                         val tick = if (d == 1 || d % 7 == 0) "$d" else ""
                         if (tick.isNotEmpty()) {
-                            Text(tick, style = HbType.mono.copy(fontSize = 7.sp, fontWeight = FontWeight.Bold), color = Hb.ink3)
+                            Text(tick, style = HbType.mono.copy(fontSize = 7.sp, fontWeight = FontWeight.SemiBold), color = Hb.ink3)
                         }
                     }
                 }
@@ -512,7 +512,7 @@ private fun YearGrid(
                         // CLDR TextStyle.SHORT labels (#204) can be 5 chars ("Sept.") or carry
                         // umlauts/dots ("März", "Dez."); maxLines=1 + softWrap=false keeps them on one
                         // line and MONTH_LABEL_WIDTH leaves enough room so they never clip at 9sp (#212).
-                        Text(monAbbr[m], style = HbType.small.copy(fontSize = 9.sp, fontWeight = FontWeight.Bold), color = Hb.ink2, maxLines = 1, softWrap = false)
+                        Text(monAbbr[m], style = HbType.small.copy(fontSize = 9.sp, fontWeight = FontWeight.SemiBold), color = Hb.ink2, maxLines = 1, softWrap = false)
                     }
                     for (d in 1..31) {
                         if (d > dim) {
@@ -566,7 +566,7 @@ private fun YearCell(modifier: Modifier, colorA: Color, colorB: Color, halfHolid
     ) {
         // ½ marks a half-day custom holiday (#51); statutory + full ones carry no glyph.
         if (halfHoliday) {
-            Text("½", style = HbType.mono.copy(fontSize = 8.sp, fontWeight = FontWeight.Black), color = AbwPalette.onFill(dark))
+            Text("½", style = HbType.mono.copy(fontSize = 8.sp, fontWeight = FontWeight.SemiBold), color = AbwPalette.onFill(dark))
         }
     }
 }
@@ -684,8 +684,8 @@ private fun KitaEditorRow(ctx: AbsCtx, ds: String, vm: AbsenceViewModel) {
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.absence_kita_closing), style = HbType.rowTitle.copy(fontSize = 14.5.sp, fontWeight = FontWeight.SemiBold), color = Hb.ink)
-                Text(stringResource(R.string.absence_kita_whole_family), style = HbType.small.copy(fontSize = 12.5.sp), color = Hb.ink3)
+                Text(stringResource(R.string.absence_kita_closing), style = HbType.rowTitle.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold), color = Hb.ink)
+                Text(stringResource(R.string.absence_kita_whole_family), style = HbType.small.copy(fontSize = 13.sp), color = Hb.ink3)
             }
             val kitaDefaultLabel = stringResource(R.string.absence_kita_default_label)
             ToggleSwitch(on = kita != null) {
@@ -788,7 +788,7 @@ private fun RangeSheet(
                     firstTarget?.let { stringResource(R.string.absence_range_estimate, preview, displayName(it)) } ?: "",
                 )
             else stringResource(R.string.absence_range_delete),
-            style = HbType.small.copy(fontSize = 12.5.sp, lineHeight = 18.sp), color = Hb.ink3,
+            style = HbType.small.copy(fontSize = 13.sp, lineHeight = 18.sp), color = Hb.ink3,
         )
     }
 }
@@ -848,7 +848,7 @@ private fun SettingsPerson(ctx: AbsCtx, data: AbsenceStateDto, uid: String, year
     Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
             HbAvatar(uid, size = 26.dp)
-            Text(displayName(uid), style = HbType.rowTitle.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold), color = Hb.ink)
+            Text(displayName(uid), style = HbType.rowTitle.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold), color = Hb.ink)
         }
         HbField(stringResource(R.string.absence_field_state)) {
             SelectField(

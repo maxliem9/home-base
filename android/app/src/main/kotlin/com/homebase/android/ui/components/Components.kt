@@ -63,7 +63,7 @@ import com.homebase.android.ui.theme.HbType
 // ---------------------------------------------------------------------------
 
 val HbPill = RoundedCornerShape(percent = 50)
-val HbRadius = RoundedCornerShape(11.dp)
+val HbRadius = RoundedCornerShape(12.dp)
 val HbRadiusSm = RoundedCornerShape(8.dp)
 val HbRadiusLg = RoundedCornerShape(16.dp)
 
@@ -131,7 +131,7 @@ fun HbButton(
     }
     val vPad = if (size == HbButtonSize.Sm) 8.dp else 11.dp
     val hPad = if (size == HbButtonSize.Sm) 14.dp else 18.dp
-    val fontSize = if (size == HbButtonSize.Sm) 13.5.sp else 14.5.sp
+    val fontSize = if (size == HbButtonSize.Sm) 14.sp else 14.sp
 
     Row(
         modifier
@@ -263,7 +263,7 @@ fun HbAvatar(userId: String?, modifier: Modifier = Modifier, size: Dp = 26.dp) {
     Box(modifier.size(size).clip(HbPill).background(Hb.userColor(userId, override)), contentAlignment = Alignment.Center) {
         Text(
             Hb.userInitial(userId),
-            style = TextStyle(fontSize = (size.value * 0.42f).sp, fontWeight = FontWeight.Bold),
+            style = TextStyle(fontSize = (size.value * 0.42f).sp, fontWeight = FontWeight.SemiBold),
             color = Color.White,
         )
     }
@@ -299,10 +299,10 @@ fun HbAvatarRow(userIds: List<String>, modifier: Modifier = Modifier, size: Dp =
 @Composable
 fun HbSectionLabel(text: String, modifier: Modifier = Modifier) {
     Text(
-        text.uppercase(),
+        text,
         style = HbType.sectionLabel,
         color = Hb.ink3,
-        modifier = modifier.padding(start = 2.dp, bottom = 11.dp),
+        modifier = modifier.padding(start = 2.dp, bottom = 12.dp),
     )
 }
 
@@ -360,7 +360,7 @@ fun HbTextField(
     }
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
-    val style = (if (mono) HbType.mono.copy(fontSize = 13.5.sp) else HbType.body).copy(color = Hb.ink)
+    val style = (if (mono) HbType.mono.copy(fontSize = 14.sp) else HbType.body).copy(color = Hb.ink)
     BasicTextField(
         value = value,
         onValueChange = onValueChange,
@@ -414,7 +414,7 @@ fun HbTextField(
 ) {
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
-    val style = (if (mono) HbType.mono.copy(fontSize = 13.5.sp) else HbType.body).copy(color = Hb.ink)
+    val style = (if (mono) HbType.mono.copy(fontSize = 14.sp) else HbType.body).copy(color = Hb.ink)
     val caretInView = remember { BringIntoViewRequester() }
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
     val density = LocalDensity.current
@@ -477,11 +477,10 @@ fun HbQuickAdd(
     Row(
         modifier
             .fillMaxWidth()
-            .shadow(1.dp, HbPill, clip = false)
-            .clip(HbPill)
-            .background(Hb.surface, HbPill)
-            .border(1.dp, Hb.line, HbPill)
-            .padding(start = 16.dp, end = 7.dp, top = 7.dp, bottom = 7.dp),
+            .clip(HbRadius)
+            .background(Hb.surface, HbRadius)
+            .border(1.dp, Hb.line, HbRadius)
+            .padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
@@ -501,7 +500,7 @@ fun HbQuickAdd(
             },
         )
         Box(
-            Modifier.size(40.dp).clip(HbPill).background(Hb.accent).clickable { onSubmit() },
+            Modifier.size(44.dp).clip(HbRadiusSm).background(Hb.accent).clickable { onSubmit() },
             contentAlignment = Alignment.Center,
         ) { HbIcon(submitIcon, size = 20.dp, tint = Hb.onAccent) }
     }
@@ -534,7 +533,7 @@ fun HbPick(
 @Composable
 fun HbPickText(text: String, active: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     HbPick(active, onClick, modifier) {
-        Text(text, style = HbType.label.copy(fontSize = 13.5.sp), color = if (active) Hb.accentInk else Hb.ink2)
+        Text(text, style = HbType.label.copy(fontSize = 14.sp), color = if (active) Hb.accentInk else Hb.ink2)
     }
 }
 

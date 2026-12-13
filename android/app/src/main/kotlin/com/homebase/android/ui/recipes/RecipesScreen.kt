@@ -590,7 +590,7 @@ private fun RecipeCard(recipe: RecipeDto, onClick: () -> Unit, imageUrl: (Recipe
             ) {
                 Text(
                     recipe.title,
-                    style = TextStyle(fontSize = 15.5.sp, fontWeight = FontWeight.SemiBold, lineHeight = 19.sp),
+                    style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight.SemiBold, lineHeight = 19.sp),
                     color = Hb.ink,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -598,7 +598,7 @@ private fun RecipeCard(recipe: RecipeDto, onClick: () -> Unit, imageUrl: (Recipe
                 if (!recipe.description.isNullOrBlank()) {
                     Text(
                         recipe.description,
-                        style = TextStyle(fontSize = 12.5.sp, lineHeight = 17.sp),
+                        style = TextStyle(fontSize = 13.sp, lineHeight = 17.sp),
                         color = Hb.ink3,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
@@ -767,7 +767,7 @@ private fun RecipeDetailPage(
                 Spacer(Modifier.size(8.dp))
                 Text(
                     recipe.description,
-                    style = TextStyle(fontSize = 14.5.sp, lineHeight = 22.sp),
+                    style = TextStyle(fontSize = 14.sp, lineHeight = 22.sp),
                     color = Hb.ink3,
                 )
             }
@@ -782,14 +782,14 @@ private fun RecipeDetailPage(
                     StepButton(HbIcons.minus) { if (servings > 1) servings-- }
                     Text(
                         "$servings",
-                        style = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.Bold),
+                        style = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.SemiBold),
                         color = Hb.ink,
                     )
                     StepButton(HbIcons.plus) { servings++ }
                     if (factor != 1.0) {
                         Text(
                             stringResource(R.string.recipe_amount_factor, Format.amount(factor)),
-                            style = HbType.small.copy(fontSize = 12.5.sp),
+                            style = HbType.small.copy(fontSize = 13.sp),
                             color = Hb.ink3,
                         )
                     }
@@ -908,7 +908,7 @@ private fun FactTile(value: String, label: String, modifier: Modifier = Modifier
     ) {
         Text(
             value,
-            style = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.Bold, lineHeight = 18.sp),
+            style = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.SemiBold, lineHeight = 18.sp),
             color = Hb.ink,
         )
         Text(label, style = HbType.small.copy(fontSize = 11.sp, fontWeight = FontWeight.Medium), color = Hb.ink3)
@@ -935,13 +935,13 @@ private fun IngredientRow(amountUnit: String, name: String, divider: Boolean) {
         ) {
             Text(
                 amountUnit,
-                style = HbType.mono.copy(fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold),
+                style = HbType.mono.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
                 color = Hb.accentInk,
                 modifier = Modifier.widthIn(min = 70.dp),
             )
             Text(
                 name,
-                style = TextStyle(fontSize = 14.5.sp, lineHeight = 20.sp),
+                style = TextStyle(fontSize = 14.sp, lineHeight = 20.sp),
                 color = Hb.ink,
                 modifier = Modifier.weight(1f),
             )
@@ -959,13 +959,13 @@ private fun StepRow(number: Int, description: String) {
         ) {
             Text(
                 "$number",
-                style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Bold),
+                style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.SemiBold),
                 color = Hb.accentInk,
             )
         }
         Text(
             description,
-            style = TextStyle(fontSize = 14.5.sp, lineHeight = 22.sp),
+            style = TextStyle(fontSize = 14.sp, lineHeight = 22.sp),
             color = Hb.ink,
             modifier = Modifier.weight(1f),
         )
@@ -1147,12 +1147,12 @@ private fun AddToShoppingSheet(
                     horizontalArrangement = Arrangement.spacedBy(14.dp),
                 ) {
                     StepButton(HbIcons.minus) { if (servings > 1) servings-- }
-                    Text("$servings", style = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.Bold), color = Hb.ink)
+                    Text("$servings", style = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.SemiBold), color = Hb.ink)
                     StepButton(HbIcons.plus) { servings++ }
                     if (factor != 1.0) {
                         Text(
                             stringResource(R.string.recipe_amount_factor, Format.amount(factor)),
-                            style = HbType.small.copy(fontSize = 12.5.sp),
+                            style = HbType.small.copy(fontSize = 13.sp),
                             color = Hb.ink3,
                         )
                     }
@@ -1182,7 +1182,7 @@ private fun AddToShoppingSheet(
                         )
                         Text(
                             ing.name,
-                            style = TextStyle(fontSize = 14.5.sp),
+                            style = TextStyle(fontSize = 14.sp),
                             color = Hb.ink,
                             modifier = Modifier.weight(1f),
                         )
