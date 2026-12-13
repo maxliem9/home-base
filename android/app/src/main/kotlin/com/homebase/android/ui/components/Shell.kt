@@ -149,7 +149,7 @@ fun HbIconButton(
                     .padding(horizontal = 4.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(badge, style = HbType.mono.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold), color = Hb.onAccent)
+                Text(badge, style = HbType.mono.copy(fontSize = 10.sp, fontWeight = FontWeight.SemiBold), color = Hb.onAccent)
             }
         }
     }
@@ -188,7 +188,7 @@ fun HbAppBar(
         HbIconButton(leftIcon, onLeft, contentDescription = leftCd)
         Column(Modifier.weight(1f)) {
             if (eyebrow != null) {
-                Text(eyebrow.uppercase(), style = HbType.eyebrow, color = Hb.ink3)
+                Text(eyebrow, style = HbType.eyebrow, color = Hb.ink3)
             }
             Text(
                 title,
@@ -452,7 +452,7 @@ fun BoxScope.HbToast(
         if (actionLabel != null && onAction != null) {
             Text(
                 actionLabel,
-                style = HbType.meta.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold),
+                style = HbType.meta.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
                 color = Hb.accentSoft2,
                 modifier = Modifier.clickable { onAction() },
             )
@@ -503,8 +503,8 @@ fun HbDrawerContent(
             Column {
                 Text("HomeBase", style = HbType.appBarTitle.copy(fontSize = 22.sp), color = Hb.ink)
                 Text(
-                    householdName.uppercase(),
-                    style = HbType.small.copy(fontSize = 11.sp, letterSpacing = HbType.eyebrow.letterSpacing),
+                    householdName,
+                    style = HbType.small.copy(fontSize = 12.sp),
                     color = Hb.ink3,
                     modifier = Modifier.padding(top = 4.dp),
                 )
@@ -534,7 +534,7 @@ fun HbDrawerContent(
                     Text(
                         stringResource(route.labelRes),
                         style = HbType.rowTitle.copy(
-                            fontSize = 15.5.sp,
+                            fontSize = 16.sp,
                             fontWeight = if (isActive) FontWeight.SemiBold else FontWeight.Medium,
                         ),
                         color = if (isActive) Hb.accentInk else Hb.ink2,
@@ -574,7 +574,7 @@ fun HbDrawerContent(
         ) {
             HbAvatar(currentUser, size = 36.dp)
             Column(Modifier.weight(1f)) {
-                Text(displayName(currentUser), style = HbType.label.copy(fontSize = 14.5.sp), color = Hb.ink)
+                Text(displayName(currentUser), style = HbType.label.copy(fontSize = 14.sp), color = Hb.ink)
                 Text(stringResource(R.string.drawer_sync_active), style = HbType.small, color = Hb.ink3)
             }
             // Account-corner gear → central settings (#101). Web has it in the topbar; on a phone
@@ -716,7 +716,7 @@ private fun HbBottomNavItem(
                 ) {
                     Text(
                         badge.toString(),
-                        style = HbType.mono.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold),
+                        style = HbType.mono.copy(fontSize = 10.sp, fontWeight = FontWeight.SemiBold),
                         color = Hb.onAccent,
                     )
                 }
@@ -781,7 +781,7 @@ fun HbMoreSheet(
                 Text(
                     stringResource(route.labelRes),
                     style = HbType.rowTitle.copy(
-                        fontSize = 15.5.sp,
+                        fontSize = 16.sp,
                         fontWeight = if (isActive) FontWeight.SemiBold else FontWeight.Medium,
                     ),
                     color = if (isActive) Hb.accentInk else Hb.ink2,

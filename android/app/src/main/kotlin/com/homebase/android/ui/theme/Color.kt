@@ -125,7 +125,7 @@ val HbLightPalette = HbPalette(
     danger = oklch(0.55, 0.14, 28.0),
     prioHigh = oklch(0.58, 0.16, 25.0),
     prioMedium = oklch(0.72, 0.13, 70.0),
-    prioLow = oklch(0.64, 0.08, 195.0),
+    prioLow = oklch(0.6, 0.012, 140.0),
     scrim = oklch(0.2, 0.02, 70.0, alpha = 0.42f),
     toastBg = oklch(0.26, 0.022, 152.0),
     toastInk = oklch(0.97, 0.01, 128.0),
@@ -169,7 +169,7 @@ val HbDarkPalette = HbPalette(
     danger = oklch(0.68, 0.15, 28.0),
     prioHigh = oklch(0.66, 0.16, 25.0),
     prioMedium = oklch(0.76, 0.13, 70.0),
-    prioLow = oklch(0.7, 0.08, 195.0),
+    prioLow = oklch(0.66, 0.012, 140.0),
     // A denser black scrim works better over dark surfaces than the warm light-theme one.
     scrim = oklch(0.0, 0.0, 0.0, alpha = 0.6f),
     // The toast inverts: a raised dark surface with light ink (mirrors web using --surface/--ink).

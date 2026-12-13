@@ -448,7 +448,7 @@ private fun NoteCard(note: NoteDto, isPending: Boolean = false, onClick: () -> U
                 }
                 Text(
                     note.title,
-                    style = HbType.rowTitle.copy(fontSize = 15.5.sp, fontWeight = FontWeight.SemiBold),
+                    style = HbType.rowTitle.copy(fontSize = 16.sp, fontWeight = FontWeight.SemiBold),
                     color = Hb.ink,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -465,7 +465,7 @@ private fun NoteCard(note: NoteDto, isPending: Boolean = false, onClick: () -> U
             if (preview.isNotEmpty()) {
                 Text(
                     preview,
-                    style = HbType.meta.copy(fontSize = 13.5.sp, lineHeight = 19.5.sp),
+                    style = HbType.meta.copy(fontSize = 14.sp, lineHeight = 19.5.sp),
                     color = Hb.ink3,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -959,7 +959,7 @@ private fun EditorPreview(
                 HbAvatar(author, size = 18.dp)
                 Text(
                     stringResource(R.string.notes_meta, displayName(author), Format.relativeTime(updatedAt)),
-                    style = HbType.small.copy(fontSize = 12.5.sp),
+                    style = HbType.small.copy(fontSize = 13.sp),
                     color = Hb.ink3,
                 )
             }
@@ -1333,7 +1333,7 @@ private fun BoxScope.NoteSwitcherSheet(
                                 Text(
                                     note.title.ifBlank { stringResource(R.string.notes_untitled) },
                                     style = HbType.rowTitle.copy(
-                                        fontSize = 14.5.sp,
+                                        fontSize = 14.sp,
                                         fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium,
                                     ),
                                     color = if (active) Hb.accentInk else Hb.ink2,
@@ -1451,7 +1451,7 @@ private fun inlineSpans(text: String, colors: MdInlineColors): AnnotatedString =
                     withStyle(
                         SpanStyle(
                             fontFamily = MonoFamily,
-                            fontSize = 13.5.sp,
+                            fontSize = 14.sp,
                             background = colors.codeBg,
                             color = colors.ink,
                         ),
@@ -1465,7 +1465,7 @@ private fun inlineSpans(text: String, colors: MdInlineColors): AnnotatedString =
             c == '*' && i + 1 < n && text[i + 1] == '*' -> {
                 val end = text.indexOf("**", i + 2)
                 if (end > i) {
-                    withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(text.substring(i + 2, end)) }
+                    withStyle(SpanStyle(fontWeight = FontWeight.SemiBold)) { append(text.substring(i + 2, end)) }
                     i = end + 2
                 } else {
                     append(c); i++

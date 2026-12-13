@@ -252,7 +252,7 @@ if wait_text "Anmelden" 30; then
   tap_text "Anmelden" || true
   sleep 1
 fi
-# Wait for the dashboard greeting to confirm we're in (German "Hallo,").
+# Wait for the dashboard to confirm we're in.
 wait_text "Heute" 30 >/dev/null 2>&1 || wait_text "Start" 30 >/dev/null 2>&1 || \
   echo "  (app didn't reach the dashboard in time — continuing anyway)"
 sleep 2

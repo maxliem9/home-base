@@ -214,7 +214,7 @@ fun ShoppingScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
                             Text(
-                                stringResource(R.string.shopping_in_cart, checkedItems.size).uppercase(),
+                                stringResource(R.string.shopping_in_cart, checkedItems.size),
                                 style = HbType.sectionLabel,
                                 color = Hb.ink3,
                                 modifier = Modifier.padding(start = 2.dp),
@@ -451,7 +451,7 @@ private fun ListTab(label: String, count: Int, active: Boolean, onClick: () -> U
     ) {
         Text(
             label,
-            style = HbType.label.copy(fontSize = 14.5.sp),
+            style = HbType.label.copy(fontSize = 14.sp),
             color = if (active) Hb.ink else Hb.ink3,
         )
         Box(
@@ -464,7 +464,7 @@ private fun ListTab(label: String, count: Int, active: Boolean, onClick: () -> U
         ) {
             Text(
                 count.toString(),
-                style = HbType.mono.copy(fontSize = 11.5.sp, fontWeight = FontWeight.Bold),
+                style = HbType.mono.copy(fontSize = 12.sp, fontWeight = FontWeight.SemiBold),
                 color = if (active) Hb.accentInk else Hb.ink2,
             )
         }
@@ -481,7 +481,7 @@ private fun NewListTab(onClick: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         HbIcon(HbIcons.plus, size = 16.dp, tint = Hb.accentInk)
-        Text(stringResource(R.string.shopping_new_list_tab), style = HbType.label.copy(fontSize = 14.5.sp), color = Hb.accentInk)
+        Text(stringResource(R.string.shopping_new_list_tab), style = HbType.label.copy(fontSize = 14.sp), color = Hb.accentInk)
     }
 }
 
@@ -702,7 +702,7 @@ private fun CategorySectionHeader(category: GroceryCategory, count: Int) {
         CategoryIconView(category)
         Text(
             category.label,
-            style = HbType.rowTitle.copy(fontWeight = FontWeight.Bold),
+            style = HbType.rowTitle.copy(fontWeight = FontWeight.SemiBold),
             color = Hb.ink,
             modifier = Modifier.weight(1f),
         )
@@ -781,8 +781,8 @@ private fun ShoppingQuickAddSection(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(7.dp),
             ) {
-                HbIcon(HbIcons.sparkle, size = 13.dp, tint = Hb.accent)
-                Text(stringResource(R.string.shopping_suggestions_hint).uppercase(), style = HbType.sectionLabel, color = Hb.ink3)
+                HbIcon(HbIcons.clock, size = 14.dp, tint = Hb.ink3)
+                Text(stringResource(R.string.shopping_suggestions_hint), style = HbType.sectionLabel, color = Hb.ink3)
             }
             matches.forEach { s ->
                 Row(
@@ -871,7 +871,7 @@ private fun OwnCategoriesFooter(on: Boolean, onToggle: (Boolean) -> Unit, onMana
             Text(stringResource(R.string.shopping_own_categories), style = HbType.rowTitle, color = Hb.ink)
             Text(
                 stringResource(R.string.shopping_own_categories_hint),
-                style = HbType.small.copy(fontSize = 12.5.sp),
+                style = HbType.small.copy(fontSize = 13.sp),
                 color = Hb.ink3,
             )
         }
@@ -983,7 +983,7 @@ private fun NewListSheet(onDismiss: () -> Unit, onCreate: (String) -> Unit) {
         }
         Text(
             stringResource(R.string.shopping_lists_shared_hint),
-            style = HbType.small.copy(fontSize = 12.5.sp),
+            style = HbType.small.copy(fontSize = 13.sp),
             color = Hb.ink3,
         )
     }
@@ -1228,7 +1228,7 @@ private fun TemplatesSheet(
         } else {
             Text(
                 stringResource(R.string.shopping_templates_subtitle),
-                style = HbType.small.copy(fontSize = 12.5.sp),
+                style = HbType.small.copy(fontSize = 13.sp),
                 color = Hb.ink3,
             )
             templates.forEach { template ->

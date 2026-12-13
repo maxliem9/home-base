@@ -26,7 +26,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -58,7 +57,6 @@ import com.homebase.android.ui.components.HbCardHead
 import com.homebase.android.ui.components.HbCheck
 import com.homebase.android.ui.components.HbConfirm
 import com.homebase.android.ui.components.HbConfirmDialog
-import com.homebase.android.ui.components.HbIcon
 import com.homebase.android.ui.components.HbIcons
 import com.homebase.android.ui.components.HbPill
 import com.homebase.android.ui.components.HbPriority
@@ -137,26 +135,13 @@ fun HeuteScreen(
                 )
             },
         ) {
-            // Eyebrow date
+            // Page title names the context — today's date — instead of a greeting (unslop pass,
+            // mirrors the web dashboard).
             Text(
-                Format.longWeekdayDate(),
-                style = HbType.eyebrow,
-                color = Hb.ink3,
-                modifier = Modifier.padding(horizontal = 18.dp).padding(start = 2.dp),
-            )
-
-            // Greeting (two lines). The greeting word is localized here (not via the German-only
-            // Format.greeting) so it follows the in-app language; the time-of-day buckets mirror it.
-            val greetingWord = when (java.time.LocalTime.now().hour) {
-                in 5..10 -> stringResource(R.string.greeting_morning)
-                in 11..17 -> stringResource(R.string.greeting_day)
-                else -> stringResource(R.string.greeting_evening)
-            }
-            Text(
-                stringResource(R.string.dashboard_greeting, greetingWord, displayName(currentUser)),
-                style = HbType.greeting,
+                Format.weekdayNumericDate(),
+                style = HbType.pageTitle,
                 color = Hb.ink,
-                modifier = Modifier.padding(horizontal = 18.dp).padding(top = 6.dp, bottom = 18.dp),
+                modifier = Modifier.padding(horizontal = 20.dp).padding(top = 4.dp, bottom = 20.dp),
             )
 
             // Quick-add pill
@@ -170,7 +155,7 @@ fun HeuteScreen(
                     }
                 },
                 placeholder = stringResource(R.string.dashboard_quick_add),
-                leading = HbIcons.sparkle,
+                leading = HbIcons.inbox,
                 modifier = Modifier.padding(horizontal = 18.dp),
             )
 
@@ -182,12 +167,12 @@ fun HeuteScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    StatCard(HbIcons.inbox, inboxCount.toString(), stringResource(R.string.dashboard_stat_inbox), Modifier.weight(1f), onClick = { onOpenTodos(TodosFocus.INBOX) })
-                    StatCard(HbIcons.flag, overdueCount.toString(), stringResource(R.string.dashboard_stat_overdue), Modifier.weight(1f), onClick = { onOpenTodos(TodosFocus.OVERDUE) })
+                    StatCard(inboxCount.toString(), stringResource(R.string.dashboard_stat_inbox), Modifier.weight(1f), onClick = { onOpenTodos(TodosFocus.INBOX) })
+                    StatCard(overdueCount.toString(), stringResource(R.string.dashboard_stat_overdue), Modifier.weight(1f), onClick = { onOpenTodos(TodosFocus.OVERDUE) })
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    StatCard(HbIcons.calendar, dueTodayCount.toString(), stringResource(R.string.dashboard_stat_due_today), Modifier.weight(1f), onClick = { onOpenTodos(TodosFocus.TODAY) })
-                    StatCard(HbIcons.clock, dueTomorrowCount.toString(), stringResource(R.string.dashboard_stat_due_tomorrow), Modifier.weight(1f), onClick = { onOpenTodos(TodosFocus.TOMORROW) })
+                    StatCard(dueTodayCount.toString(), stringResource(R.string.dashboard_stat_due_today), Modifier.weight(1f), onClick = { onOpenTodos(TodosFocus.TODAY) })
+                    StatCard(dueTomorrowCount.toString(), stringResource(R.string.dashboard_stat_due_tomorrow), Modifier.weight(1f), onClick = { onOpenTodos(TodosFocus.TOMORROW) })
                 }
             }
 
@@ -372,7 +357,7 @@ fun HeuteScreen(
 // ---------------------------------------------------------------------------
 
 @Composable
-private fun StatCard(icon: ImageVector, value: String, label: String, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
+private fun StatCard(value: String, label: String, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
     Box(
         modifier
             .shadow(1.dp, HbRadius, clip = false, ambientColor = Hb.ink, spotColor = Hb.ink)
@@ -382,16 +367,9 @@ private fun StatCard(icon: ImageVector, value: String, label: String, modifier: 
             // Tappable deep-link into the matching tasks view (#255/#256); clip-then-clickable so
             // the ripple is bounded to the card's rounded shape.
             .then(if (onClick != null) Modifier.clickable { onClick() } else Modifier)
-            .padding(horizontal = 16.dp, vertical = 15.dp),
+            .padding(horizontal = 16.dp, vertical = 16.dp),
     ) {
         Column {
-            Box(
-                Modifier
-                    .size(32.dp)
-                    .clip(RoundedCornerShape(9.dp))
-                    .background(Hb.accentSoft, RoundedCornerShape(9.dp)),
-                contentAlignment = Alignment.Center,
-            ) { HbIcon(icon, size = 19.dp, tint = Hb.accentInk) }
             Text(
                 value,
                 style = HbType.cardTitle.copy(
@@ -401,7 +379,6 @@ private fun StatCard(icon: ImageVector, value: String, label: String, modifier: 
                     letterSpacing = (-0.02).em,
                 ),
                 color = Hb.ink,
-                modifier = Modifier.padding(top = 9.dp),
             )
             Text(
                 label,
@@ -531,7 +508,7 @@ private fun WorkTargetCard(
                 }
                 Text(
                     "$pct%",
-                    style = HbType.mono.copy(fontWeight = FontWeight.Bold, fontSize = 13.sp),
+                    style = HbType.mono.copy(fontWeight = FontWeight.SemiBold, fontSize = 13.sp),
                     color = Hb.accentInk,
                 )
             }

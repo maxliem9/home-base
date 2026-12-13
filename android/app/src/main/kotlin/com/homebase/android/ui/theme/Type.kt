@@ -15,25 +15,25 @@ object HbType {
     private val ui = FontFamily.Default
     private val monoFamily = FontFamily.Monospace
 
-    // greeting "Hallo, Max." — 38 / 700 / -0.03em
-    val greeting = TextStyle(fontFamily = ui, fontSize = 38.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.03).em, lineHeight = 38.sp)
+    // dashboard page title (today's date) — 34 / 600 / -0.02em
+    val pageTitle = TextStyle(fontFamily = ui, fontSize = 34.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.02).em, lineHeight = 38.sp)
 
-    // app-bar title — 23 / 700 / -0.03em
-    val appBarTitle = TextStyle(fontFamily = ui, fontSize = 23.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.03).em, lineHeight = 24.sp)
-    val appBarTitleSm = TextStyle(fontFamily = ui, fontSize = 20.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.02).em, lineHeight = 22.sp)
+    // app-bar title — 23 / 600 / -0.03em
+    val appBarTitle = TextStyle(fontFamily = ui, fontSize = 23.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.03).em, lineHeight = 24.sp)
+    val appBarTitleSm = TextStyle(fontFamily = ui, fontSize = 20.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.02).em, lineHeight = 22.sp)
 
-    // note / recipe detail title — 27 / 700 / -0.025em
-    val docTitle = TextStyle(fontFamily = ui, fontSize = 27.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.025).em, lineHeight = 30.sp)
+    // note / recipe detail title — 27 / 600 / -0.025em
+    val docTitle = TextStyle(fontFamily = ui, fontSize = 27.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.025).em, lineHeight = 30.sp)
 
-    // bottom-sheet title — 21 / 700 / -0.02em
-    val sheetTitle = TextStyle(fontFamily = ui, fontSize = 21.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.02).em, lineHeight = 24.sp)
+    // bottom-sheet title — 21 / 600 / -0.02em
+    val sheetTitle = TextStyle(fontFamily = ui, fontSize = 21.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.02).em, lineHeight = 24.sp)
 
-    // eyebrow / section label — uppercase, tracked
-    val eyebrow = TextStyle(fontFamily = ui, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.07.em)
-    val sectionLabel = TextStyle(fontFamily = ui, fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, letterSpacing = 0.04.em)
+    // eyebrow / section label — sentence case, no tracking
+    val eyebrow = TextStyle(fontFamily = ui, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+    val sectionLabel = TextStyle(fontFamily = ui, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
 
     val cardTitle = TextStyle(fontFamily = ui, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-    val rowTitle = TextStyle(fontFamily = ui, fontSize = 15.5.sp, fontWeight = FontWeight.Medium)
+    val rowTitle = TextStyle(fontFamily = ui, fontSize = 16.sp, fontWeight = FontWeight.Medium)
     val body = TextStyle(fontFamily = ui, fontSize = 15.sp, lineHeight = 22.sp)
     val label = TextStyle(fontFamily = ui, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
     val meta = TextStyle(fontFamily = ui, fontSize = 13.sp)

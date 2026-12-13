@@ -250,12 +250,12 @@ private fun VersionFooter(configRepository: ConfigRepository) {
     ) {
         Text(
             stringResource(R.string.settings_version_app, formatVersion(BuildConfig.VERSION_NAME, BuildConfig.GIT_SHA)),
-            style = HbType.small.copy(fontSize = 12.5.sp),
+            style = HbType.small.copy(fontSize = 13.sp),
             color = Hb.ink3,
         )
         Text(
             stringResource(R.string.settings_version_server, backend),
-            style = HbType.small.copy(fontSize = 12.5.sp),
+            style = HbType.small.copy(fontSize = 13.sp),
             color = Hb.ink3,
         )
     }
@@ -285,10 +285,10 @@ private fun LanguageCard() {
         Column(Modifier.weight(1f)) {
             Text(
                 stringResource(R.string.settings_language),
-                style = HbType.rowTitle.copy(fontSize = 15.5.sp, fontWeight = FontWeight.SemiBold),
+                style = HbType.rowTitle.copy(fontSize = 16.sp, fontWeight = FontWeight.SemiBold),
                 color = Hb.ink,
             )
-            Text(stringResource(R.string.settings_language_sub), style = HbType.small.copy(fontSize = 12.5.sp), color = Hb.ink3)
+            Text(stringResource(R.string.settings_language_sub), style = HbType.small.copy(fontSize = 13.sp), color = Hb.ink3)
         }
         Row(
             Modifier.clip(HbPill).background(Hb.surface2, HbPill).padding(2.dp),
@@ -320,7 +320,7 @@ private fun LanguageChip(label: String, active: Boolean, onClick: () -> Unit) {
     ) {
         Text(
             label,
-            style = HbType.label.copy(fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold),
+            style = HbType.label.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
             color = if (active) Hb.onAccent else Hb.ink2,
         )
     }
@@ -339,8 +339,8 @@ private fun SettingsNavRow(icon: ImageVector, title: String, subtitle: String, o
     ) {
         HbIcon(icon, size = 21.dp, tint = Hb.ink2)
         Column(Modifier.weight(1f)) {
-            Text(title, style = HbType.rowTitle.copy(fontSize = 15.5.sp, fontWeight = FontWeight.SemiBold), color = Hb.ink)
-            Text(subtitle, style = HbType.small.copy(fontSize = 12.5.sp), color = Hb.ink3)
+            Text(title, style = HbType.rowTitle.copy(fontSize = 16.sp, fontWeight = FontWeight.SemiBold), color = Hb.ink)
+            Text(subtitle, style = HbType.small.copy(fontSize = 13.sp), color = Hb.ink3)
         }
         HbIcon(HbIcons.chevronRight, size = 18.dp, tint = Hb.ink3)
     }
@@ -402,7 +402,7 @@ private fun HouseholdPage(
                         )
                         Text(
                             stringResource(R.string.settings_household_name_hint),
-                            style = HbType.small.copy(fontSize = 12.5.sp),
+                            style = HbType.small.copy(fontSize = 13.sp),
                             color = Hb.ink3,
                         )
                     }
@@ -497,7 +497,7 @@ private fun KontoPage(
                             )
                             Text(
                                 stringResource(R.string.settings_logged_in_as, displayName(currentUser)),
-                                style = HbType.small.copy(fontSize = 12.5.sp),
+                                style = HbType.small.copy(fontSize = 13.sp),
                                 color = Hb.ink3,
                             )
                         }
@@ -540,7 +540,7 @@ private fun KontoPage(
                         )
                         Text(
                             stringResource(R.string.settings_logout_hint),
-                            style = HbType.small.copy(fontSize = 12.5.sp),
+                            style = HbType.small.copy(fontSize = 13.sp),
                             color = Hb.ink3,
                         )
                     }
@@ -564,7 +564,7 @@ private fun KontoPage(
                         )
                         Text(
                             stringResource(R.string.settings_logout_all_hint),
-                            style = HbType.small.copy(fontSize = 12.5.sp),
+                            style = HbType.small.copy(fontSize = 13.sp),
                             color = Hb.ink3,
                         )
                     }
@@ -644,7 +644,7 @@ private fun ThemeCard(themeRepository: ThemeRepository) {
                 )
                 Text(
                     stringResource(R.string.settings_theme_hint),
-                    style = HbType.small.copy(fontSize = 12.5.sp),
+                    style = HbType.small.copy(fontSize = 13.sp),
                     color = Hb.ink3,
                 )
             }
@@ -675,7 +675,7 @@ private fun RowScope.ThemeChip(label: String, active: Boolean, onClick: () -> Un
     ) {
         Text(
             label,
-            style = HbType.label.copy(fontSize = 13.5.sp, fontWeight = FontWeight.SemiBold),
+            style = HbType.label.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
             color = if (active) Hb.onAccent else Hb.ink2,
         )
     }
@@ -732,7 +732,7 @@ private fun AvatarColorCard(
                     )
                     Text(
                         stringResource(R.string.settings_avatar_hint),
-                        style = HbType.small.copy(fontSize = 12.5.sp),
+                        style = HbType.small.copy(fontSize = 13.sp),
                         color = Hb.ink3,
                     )
                 }
@@ -741,7 +741,7 @@ private fun AvatarColorCard(
             }
             Text(
                 stringResource(R.string.settings_avatar_label),
-                style = HbType.small.copy(fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold),
+                style = HbType.small.copy(fontSize = 13.sp, fontWeight = FontWeight.SemiBold),
                 color = Hb.ink2,
             )
             FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -919,7 +919,7 @@ private fun DoneWindowCard(configRepository: ConfigRepository) {
                 )
                 Text(
                     stringResource(R.string.settings_done_window_hint),
-                    style = HbType.small.copy(fontSize = 12.5.sp),
+                    style = HbType.small.copy(fontSize = 13.sp),
                     color = Hb.ink3,
                 )
             }
@@ -1043,14 +1043,14 @@ private fun DigestCard(
                 )
                 Text(
                     hint,
-                    style = HbType.small.copy(fontSize = 12.5.sp),
+                    style = HbType.small.copy(fontSize = 13.sp),
                     color = Hb.ink3,
                 )
             }
             if (loaded && !telegramConfigured) {
                 Text(
                     stringResource(R.string.settings_telegram_inactive),
-                    style = HbType.small.copy(fontSize = 12.5.sp),
+                    style = HbType.small.copy(fontSize = 13.sp),
                     color = Hb.ink3,
                 )
             }
@@ -1083,7 +1083,7 @@ private fun DigestCard(
                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                     Text(
                         stringResource(R.string.settings_digest_sections),
-                        style = HbType.small.copy(fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold),
+                        style = HbType.small.copy(fontSize = 13.sp, fontWeight = FontWeight.SemiBold),
                         color = Hb.ink2,
                     )
                     Text(
@@ -1189,7 +1189,7 @@ private fun RecurringCard(configRepository: ConfigRepository) {
                 )
                 Text(
                     stringResource(R.string.settings_recurring_hint),
-                    style = HbType.small.copy(fontSize = 12.5.sp),
+                    style = HbType.small.copy(fontSize = 13.sp),
                     color = Hb.ink3,
                 )
             }
@@ -1297,14 +1297,14 @@ private fun ZeiterfassungPage(timeViewModel: TimeViewModel, onBack: () -> Unit) 
                             )
                             Text(
                                 stringResource(R.string.settings_projects_hint),
-                                style = HbType.small.copy(fontSize = 12.5.sp),
+                                style = HbType.small.copy(fontSize = 13.sp),
                                 color = Hb.ink3,
                             )
                         }
                         if (state.projects.isEmpty()) {
                             Text(
                                 if (state.isLoading) stringResource(R.string.common_loading) else stringResource(R.string.settings_no_projects),
-                                style = HbType.small.copy(fontSize = 12.5.sp),
+                                style = HbType.small.copy(fontSize = 13.sp),
                                 color = Hb.ink3,
                             )
                         } else {
@@ -1343,7 +1343,7 @@ private fun ZeiterfassungPage(timeViewModel: TimeViewModel, onBack: () -> Unit) 
                             )
                             Text(
                                 stringResource(R.string.settings_weektargets_hint),
-                                style = HbType.small.copy(fontSize = 12.5.sp),
+                                style = HbType.small.copy(fontSize = 13.sp),
                                 color = Hb.ink3,
                             )
                         }
@@ -1353,7 +1353,7 @@ private fun ZeiterfassungPage(timeViewModel: TimeViewModel, onBack: () -> Unit) 
                                 configuredUsers == 0 -> stringResource(R.string.settings_weektargets_none)
                                 else -> stringResource(R.string.settings_weektargets_configured, configuredUsers, state.users.size)
                             },
-                            style = HbType.small.copy(fontSize = 12.5.sp),
+                            style = HbType.small.copy(fontSize = 13.sp),
                             color = Hb.ink3,
                         )
                         HbButton(
@@ -1376,7 +1376,7 @@ private fun ZeiterfassungPage(timeViewModel: TimeViewModel, onBack: () -> Unit) 
                             )
                             Text(
                                 stringResource(R.string.settings_csv_export_hint),
-                                style = HbType.small.copy(fontSize = 12.5.sp),
+                                style = HbType.small.copy(fontSize = 13.sp),
                                 color = Hb.ink3,
                             )
                         }
@@ -1462,7 +1462,7 @@ private fun ProjectRow(project: ProjectDto, onEdit: () -> Unit, onToggleArchive:
         Box(Modifier.size(11.dp).clip(RoundedCornerShape(4.dp)).background(Format.parseColor(project.color)))
         Text(
             if (project.archived) stringResource(R.string.settings_project_archived_suffix, project.name) else project.name,
-            style = HbType.rowTitle.copy(fontSize = 14.5.sp),
+            style = HbType.rowTitle.copy(fontSize = 14.sp),
             color = if (project.archived) Hb.ink3 else Hb.ink,
             modifier = Modifier.weight(1f),
             maxLines = 1,
@@ -1589,7 +1589,7 @@ private fun ExportSheet(
     ) {
         Text(
             stringResource(R.string.settings_csv_export_hint),
-            style = HbType.small.copy(fontSize = 12.5.sp),
+            style = HbType.small.copy(fontSize = 13.sp),
             color = Hb.ink3,
         )
         HbField(stringResource(R.string.settings_field_from)) { DateFilterField(from) { from = it } }
@@ -1715,7 +1715,7 @@ private fun AbwesenheitPage(absenceViewModel: AbsenceViewModel, onBack: () -> Un
                             )
                             Text(
                                 stringResource(R.string.settings_absence_quotas_hint),
-                                style = HbType.small.copy(fontSize = 12.5.sp),
+                                style = HbType.small.copy(fontSize = 13.sp),
                                 color = Hb.ink3,
                             )
                         }
@@ -1737,9 +1737,9 @@ private fun AbwesenheitPage(absenceViewModel: AbsenceViewModel, onBack: () -> Un
                     }
                     when {
                         state.isLoading && userIds.isEmpty() ->
-                            Text(stringResource(R.string.common_loading), style = HbType.small.copy(fontSize = 12.5.sp), color = Hb.ink3)
+                            Text(stringResource(R.string.common_loading), style = HbType.small.copy(fontSize = 13.sp), color = Hb.ink3)
                         userIds.isEmpty() ->
-                            Text(stringResource(R.string.absence_load_failed), style = HbType.small.copy(fontSize = 12.5.sp), color = Hb.ink3)
+                            Text(stringResource(R.string.absence_load_failed), style = HbType.small.copy(fontSize = 13.sp), color = Hb.ink3)
                         else -> AbwSettingsPanel(ctx, data, userIds, year, absenceViewModel)
                     }
                 }

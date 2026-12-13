@@ -107,7 +107,7 @@
     <string name="family_calendar_subscribe_title">In deinem Kalender abonnieren</string>
     <string name="family_calendar_subscribe_intro">Abonniere diesen Feed einmal in Apple oder Google Kalender — dann erscheinen fällige Aufgaben, Abwesenheiten, Kita-Schließtage und der Essensplan automatisch auf deinem Handy.</string>
     <string name="family_calendar_subscribe_copy">Link kopieren</string>
-    <string name="family_calendar_subscribe_copied">Kopiert!</string>
+    <string name="family_calendar_subscribe_copied">Kopiert</string>
     <string name="family_calendar_subscribe_share">Teilen</string>
     <string name="family_calendar_subscribe_note">Der Link enthält dein persönliches Zugangs-Token — teile ihn nicht.</string>
     <string name="family_calendar_subscribe_include_label">Was soll enthalten sein?</string>
@@ -128,10 +128,6 @@
     <string name="login_failed">Login fehlgeschlagen.</string>
 
     <!-- ===== Dashboard / Heute ===== -->
-    <string name="greeting_morning">Guten Morgen</string>
-    <string name="greeting_day">Guten Tag</string>
-    <string name="greeting_evening">Guten Abend</string>
-    <string name="dashboard_greeting">%1$s,\n%2$s.</string>
     <string name="dashboard_quick_add">Schnell erfassen …</string>
     <string name="dashboard_stat_due_today">Heute fällig</string>
     <string name="dashboard_stat_inbox">In der Inbox</string>
@@ -754,8 +750,8 @@
     <!-- Lokale Erinnerungs-Notifications (#429 Phase 2c) -->
     <string name="reminder_channel_name">Erinnerungen</string>
     <string name="reminder_channel_description">Erinnert an Aufgaben mit fester Uhrzeit.</string>
-    <!-- z. B. "🔔 Erinnerung: Zahnarzt — fällig 14:30" -->
-    <string name="reminder_notification_text">🔔 Erinnerung: %1$s — fällig %2$s</string>
+    <!-- z. B. "Erinnerung: Zahnarzt — fällig 14:30" -->
+    <string name="reminder_notification_text">Erinnerung: %1$s — fällig %2$s</string>
 
     <!-- a11y (#499): contentDescription für icon-only Buttons, damit TalkBack sie ansagt.
          Generische Aktionen; kontextspezifische Labels stehen bei ihrer Domäne. -->

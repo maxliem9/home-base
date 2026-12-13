@@ -246,7 +246,7 @@ private fun DayCell(
     ) {
         Text(
             day.dayOfMonth.toString(),
-            style = HbType.small.copy(fontWeight = if (isToday) FontWeight.Bold else FontWeight.Medium),
+            style = HbType.small.copy(fontWeight = if (isToday) FontWeight.SemiBold else FontWeight.Medium),
             color = when {
                 isToday -> Hb.accentInk
                 inMonth -> Hb.ink
