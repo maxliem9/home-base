@@ -504,7 +504,7 @@ fun HbDrawerContent(
                 Text("HomeBase", style = HbType.appBarTitle.copy(fontSize = 22.sp), color = Hb.ink)
                 Text(
                     householdName,
-                    style = HbType.small.copy(fontSize = 11.sp, letterSpacing = HbType.eyebrow.letterSpacing),
+                    style = HbType.small.copy(fontSize = 12.sp),
                     color = Hb.ink3,
                     modifier = Modifier.padding(top = 4.dp),
                 )

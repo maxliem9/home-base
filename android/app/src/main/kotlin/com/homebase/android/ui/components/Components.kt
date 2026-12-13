@@ -129,9 +129,9 @@ fun HbButton(
         HbButtonVariant.Soft -> { bg = Hb.accentSoft; fg = Hb.accentInk }
         HbButtonVariant.Danger -> { bg = Color.Transparent; fg = Hb.danger }
     }
-    val vPad = if (size == HbButtonSize.Sm) 8.dp else 11.dp
+    val vPad = if (size == HbButtonSize.Sm) 8.dp else 12.dp
     val hPad = if (size == HbButtonSize.Sm) 14.dp else 18.dp
-    val fontSize = if (size == HbButtonSize.Sm) 14.sp else 14.sp
+    val fontSize = 14.sp
 
     Row(
         modifier

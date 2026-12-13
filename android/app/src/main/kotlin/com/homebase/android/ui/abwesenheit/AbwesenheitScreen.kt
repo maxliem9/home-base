@@ -446,7 +446,8 @@ private fun MonthChip(uid: String, st: DayState) {
             .background(colorFor(st, dark), RoundedCornerShape(5.dp)).padding(horizontal = 3.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(txt, style = HbType.small.copy(fontSize = 10.sp, fontWeight = FontWeight.SemiBold, letterSpacing = (-0.02).em), color = AbwPalette.onFill(dark))
+        // Bold on purpose (unslop exception): 8–10sp glyphs on coloured fills need the weight to stay legible.
+        Text(txt, style = HbType.small.copy(fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.02).em), color = AbwPalette.onFill(dark))
     }
 }
 
@@ -566,7 +567,7 @@ private fun YearCell(modifier: Modifier, colorA: Color, colorB: Color, halfHolid
     ) {
         // ½ marks a half-day custom holiday (#51); statutory + full ones carry no glyph.
         if (halfHoliday) {
-            Text("½", style = HbType.mono.copy(fontSize = 8.sp, fontWeight = FontWeight.SemiBold), color = AbwPalette.onFill(dark))
+            Text("½", style = HbType.mono.copy(fontSize = 8.sp, fontWeight = FontWeight.Bold), color = AbwPalette.onFill(dark))
         }
     }
 }
