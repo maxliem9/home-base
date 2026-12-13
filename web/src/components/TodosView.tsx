@@ -20,6 +20,7 @@ import {
   Modal,
   PageHead,
   PRIO,
+  prioColor,
   PriorityDot,
   Select,
   Sheet,
@@ -1131,7 +1132,7 @@ export function TodosView({ token, onLogout, initialFocus }: TodosViewProps) {
                     className={`hb-pick${plan.priority === k ? ' is-active' : ''}`}
                     onClick={() => setPlan({ ...plan, priority: plan.priority === k ? '' : k })}
                   >
-                    <span className="hb-prio__dot" style={{ background: `oklch(0.6 0.13 ${PRIO[k].hue})` }} />
+                    <span className="hb-prio__dot" style={{ background: prioColor(k) }} />
                     {t(PRIO[k].labelKey)}
                   </button>
                 ))}
@@ -1395,7 +1396,7 @@ function QuickAdd({
                   className={`hb-pick${priority === k ? ' is-active' : ''}`}
                   onClick={() => setPriority(priority === k ? '' : k)}
                 >
-                  <span className="hb-prio__dot" style={{ background: `oklch(0.6 0.13 ${PRIO[k].hue})` }} />
+                  <span className="hb-prio__dot" style={{ background: prioColor(k) }} />
                   {t(PRIO[k].labelKey)}
                 </button>
               ))}

@@ -151,8 +151,7 @@ h1, h2, h3, h4 { margin: 0; font-weight: 600; letter-spacing: -0.01em; }
 .hb-userchip:hover { background: var(--surface-2); }
 .hb-userchip__name { font-weight: 600; font-size: 14px; }
 .hb-userchip__sub { font-size: 12px; color: var(--ink-3); }
-.hb-syncdot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); margin-left: auto;
-}
+.hb-syncdot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); margin-left: auto; }
 @keyframes hb-pulse { 0% { box-shadow: 0 0 0 0 oklch(0.6 0.08 var(--accent-hue) / 0.5); } 70% { box-shadow: 0 0 0 7px oklch(0.6 0.08 var(--accent-hue) / 0); } 100% { box-shadow: 0 0 0 0 oklch(0.6 0.08 var(--accent-hue) / 0); } }
 
 /* ---------- Mobile top bar + bottom tab bar (≤860px; hidden on desktop) ---------- */
@@ -574,7 +573,7 @@ ol.hb-md-list { list-style-type: decimal; }
 
 /* ---------- Heute / Dashboard ---------- */
 .hb-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--gap); margin-bottom: var(--gap); }
-.hb-stat { display: flex; flex-direction: column; gap: 2px; text-align: left; padding: 20px 20px; border-radius: var(--radius); border: 1px solid var(--line-soft); background: var(--surface); box-shadow: var(--shadow-sm); cursor: pointer; transition: transform 0.14s, box-shadow 0.14s, border-color 0.14s; font-family: inherit; }
+.hb-stat { display: flex; flex-direction: column; gap: 2px; text-align: left; padding: 20px 20px; border-radius: var(--radius); border: 1px solid var(--line-soft); background: var(--surface); box-shadow: var(--shadow-sm); cursor: pointer; transition: box-shadow 0.14s, border-color 0.14s; font-family: inherit; }
 .hb-stat:hover { box-shadow: var(--shadow); border-color: var(--line); }
 .hb-stat__value { font-size: 34px; font-weight: 600; line-height: 1; letter-spacing: -0.02em; }
 .hb-stat__label { font-size: 14px; color: var(--ink-3); font-weight: 500; }
@@ -1167,9 +1166,9 @@ button.hb-savestatus.is-pending:hover { text-decoration: underline; }
      unter den Titel um, statt die Titel-Spalte auf einen Streifen zu quetschen
      (Titel würde sonst Wort für Wort umbrechen und die Controls überlappten ihn).
      Checkbox + Titel bleiben Zeile 1; die Controls landen rechtsbündig auf
-     Zeile 2, unter dem Titel eingerückt (Checkbox 22px + gap 13px). (#37) */
+     Zeile 2, unter dem Titel eingerückt (Checkbox 22px + gap 12px). (#37) */
   .hb-todo .hb-row { flex-wrap: wrap; }
-  .hb-todo .hb-row__right { flex-basis: 100%; margin-left: 36px; justify-content: flex-end; }
+  .hb-todo .hb-row__right { flex-basis: 100%; margin-left: calc(22px + 12px); justify-content: flex-end; }
 
   /* Quick-add bar: drop the „Details"-Wort, damit das Eingabefeld auf schmalen
      Screens nicht auf einen Streifen schrumpft (Icon + title/aria-label bleiben). (#395) */

@@ -78,12 +78,19 @@ export const PRIO: Record<TodoPriority, { labelKey: PriorityLabelKey; hue: numbe
   LOW: { labelKey: 'todos.priorityLow', hue: null },
 }
 
+// Ink colour for a priority (LOW has no hue → quiet neutral). Use this instead of
+// interpolating PRIO[k].hue so a null hue never yields invalid CSS.
+export const prioColor = (k: TodoPriority): string => {
+  const hue = PRIO[k].hue
+  return hue === null ? 'var(--ink-3)' : `oklch(0.6 0.13 ${hue})`
+}
+
 export function PriorityDot({ priority, withLabel = false }: { priority?: TodoPriority; withLabel?: boolean }) {
   const { t } = useTranslation()
   if (!priority) return null
   const p = PRIO[priority]
   return (
-    <span className="hb-prio" style={{ color: p.hue === null ? 'var(--ink-3)' : `oklch(0.6 0.13 ${p.hue})` }}>
+    <span className="hb-prio" style={{ color: prioColor(priority) }}>
       <span className="hb-prio__dot" style={{ background: 'currentColor' }} />
       {withLabel && <span>{t(p.labelKey)}</span>}
     </span>
