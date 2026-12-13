@@ -896,8 +896,8 @@ export function ShoppingView({ token, onLogout }: ShoppingViewProps) {
               )}
             </div>
             {lists.length > 1 && (
-              <button className="hb-link hb-link--danger" style={{ display: 'block' }} onClick={() => setConfirmDeleteList(true)}>
-                <Icon name="trash" size={14} stroke={2} style={{ verticalAlign: '-2px', marginRight: 5 }} />
+              <button className="hb-link hb-link--danger" onClick={() => setConfirmDeleteList(true)}>
+                <Icon name="trash" size={14} stroke={1.5} />
                 {t('shopping.deleteListNamed', { name: active.name })}
               </button>
             )}
@@ -1076,7 +1076,7 @@ function ShoppingQuickAdd({
         {open && (
           <div className="hb-ac" role="listbox" id={listboxId} aria-label={t('shopping.suggestionsHint')}>
             <div className="hb-ac__hint" aria-hidden="true">
-              <Icon name="sparkle" size={13} stroke={2} style={{ color: 'var(--accent)' }} />
+              <Icon name="clock" size={14} stroke={1.5} />
               {t('shopping.suggestionsHint')}
             </div>
             {matches.map((s, i) => (

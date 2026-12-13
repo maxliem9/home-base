@@ -152,11 +152,6 @@ export const de = {
   },
   dashboard: {
     headerTitle: 'HomeBase — Heute',
-    // greeting head — thresholds mirror the original design
-    greetingNight: 'Gute Nacht',
-    greetingMorning: 'Guten Morgen',
-    greetingDay: 'Hallo',
-    greetingEvening: 'Guten Abend',
     // quick-add (lands in the Inbox — no list)
     quickAddPlaceholder: 'Schnell erfassen – landet in der Inbox …',
     add: 'Hinzufügen',
@@ -339,7 +334,7 @@ export const de = {
     noListsHint: 'Lege oben deine erste Einkaufsliste an.',
     emptyTitle: 'Liste ist leer',
     emptyHint: 'Füge oben das erste Produkt hinzu.',
-    allChecked: 'Alles abgehakt 🎉',
+    allChecked: 'Alles abgehakt',
     namePlaceholder: 'Was fehlt in „{name}"? …', // quick-add placeholder, {name} = aktive Liste
     inCart: 'Im Wagen', // rendered as "Im Wagen · {n}"
     clearChecked: 'Abgehakte entfernen',
@@ -1042,7 +1037,7 @@ export const de = {
     subscribeTitle: 'In deinem Kalender abonnieren',
     subscribeIntro: 'Abonniere diesen Feed einmal in Apple oder Google Kalender — dann erscheinen fällige Aufgaben, Abwesenheiten, Kita-Schließtage und der Essensplan automatisch auf deinem Handy.',
     subscribeCopy: 'Link kopieren',
-    subscribeCopied: 'Kopiert!',
+    subscribeCopied: 'Kopiert',
     subscribeNote: 'Der Link enthält dein persönliches Zugangs-Token — teile ihn nicht.',
     subscribeIncludeLabel: 'Was soll enthalten sein?',
     subscribeIncludeHint: 'Gilt nur für deinen eigenen Feed — wird beim Antippen gespeichert.',

@@ -1,6 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { TFunction } from 'i18next'
 import { API_BASE, errorCode, notifyTransportError, safeFetch } from '../api'
 import { errorText } from '../i18n'
 import { Project, ShoppingItem, TimeEntry, TimeForecast, Todo } from '../types'
@@ -27,19 +26,9 @@ interface DashboardViewProps {
   onOpenTodos: (focus: TodosFocus) => void
 }
 
-// time-of-day greeting — thresholds mirror the original design
-function greeting(t: TFunction, hour = new Date().getHours()): string {
-  if (hour < 5) return t('dashboard.greetingNight')
-  if (hour < 11) return t('dashboard.greetingMorning')
-  if (hour < 17) return t('dashboard.greetingDay')
-  if (hour < 22) return t('dashboard.greetingEvening')
-  return t('dashboard.greetingNight')
-}
-
-function StatTile({ value, label, icon, onClick }: { value: number; label: string; icon: string; onClick: () => void }) {
+function StatTile({ value, label, onClick }: { value: number; label: string; onClick: () => void }) {
   return (
     <button className="hb-stat" onClick={onClick}>
-      <div className="hb-stat__icon"><Icon name={icon} size={19} stroke={2} /></div>
       <div className="hb-stat__value hb-mono">{value}</div>
       <div className="hb-stat__label">{label}</div>
     </button>
@@ -49,7 +38,6 @@ function StatTile({ value, label, icon, onClick }: { value: number; label: strin
 export function DashboardView({ token, onLogout, onNavigate, onOpenTodos }: DashboardViewProps) {
   const { t } = useTranslation()
   const me = usernameFromToken(token)
-  const meName = userMeta(me)?.name ?? me ?? 'HomeBase'
   const [todos, setTodos] = useState<Todo[]>([])
   const [shopping, setShopping] = useState<ShoppingItem[]>([])
   // All currently running timers across the household (own + partner's).
@@ -275,10 +263,10 @@ export function DashboardView({ token, onLogout, onNavigate, onOpenTodos }: Dash
 
   return (
     <div className="hb-page">
-      <PageHead eyebrow={todayLabel()} title={`${greeting(t)}, ${meName}.`} />
+      <PageHead title={todayLabel()} />
 
-      <div className="hb-quickadd" style={{ marginBottom: 26 }}>
-        <Icon name="sparkle" size={19} stroke={2} style={{ color: 'var(--accent)' }} />
+      <div className="hb-quickadd" style={{ marginBottom: 24 }}>
+        <Icon name="inbox" size={18} stroke={1.5} style={{ color: 'var(--ink-3)' }} />
         <input
           value={quick}
           aria-label={t('dashboard.quickAddPlaceholder')}
@@ -294,10 +282,10 @@ export function DashboardView({ token, onLogout, onNavigate, onOpenTodos }: Dash
       ) : (
         <>
           <div className="hb-stats">
-            <StatTile value={inboxCount} label={t('dashboard.statInbox')} icon="inbox" onClick={() => onOpenTodos('inbox')} />
-            <StatTile value={overdue.length} label={t('dashboard.statOverdue')} icon="flag" onClick={() => onOpenTodos('overdue')} />
-            <StatTile value={dueToday.length} label={t('dashboard.statDueToday')} icon="calendar" onClick={() => onOpenTodos('today')} />
-            <StatTile value={dueTomorrow.length} label={t('dashboard.statDueTomorrow')} icon="clock" onClick={() => onOpenTodos('tomorrow')} />
+            <StatTile value={inboxCount} label={t('dashboard.statInbox')} onClick={() => onOpenTodos('inbox')} />
+            <StatTile value={overdue.length} label={t('dashboard.statOverdue')} onClick={() => onOpenTodos('overdue')} />
+            <StatTile value={dueToday.length} label={t('dashboard.statDueToday')} onClick={() => onOpenTodos('today')} />
+            <StatTile value={dueTomorrow.length} label={t('dashboard.statDueTomorrow')} onClick={() => onOpenTodos('tomorrow')} />
           </div>
 
           <div className="hb-heute-grid">

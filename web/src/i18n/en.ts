@@ -155,11 +155,6 @@ export const en: Messages = {
   },
   dashboard: {
     headerTitle: 'HomeBase — Today',
-    // greeting head — thresholds mirror the original design
-    greetingNight: 'Good night',
-    greetingMorning: 'Good morning',
-    greetingDay: 'Hello',
-    greetingEvening: 'Good evening',
     // quick-add (lands in the Inbox — no list)
     quickAddPlaceholder: 'Quick capture – lands in the Inbox …',
     add: 'Add',
@@ -342,7 +337,7 @@ export const en: Messages = {
     noListsHint: 'Create your first shopping list above.',
     emptyTitle: 'List is empty',
     emptyHint: 'Add the first item above.',
-    allChecked: 'All checked off 🎉',
+    allChecked: 'All checked off',
     namePlaceholder: 'What is missing in "{name}"? …', // quick-add placeholder, {name} = active list
     inCart: 'In cart', // rendered as "In cart · {n}"
     clearChecked: 'Remove checked',
@@ -1039,7 +1034,7 @@ export const en: Messages = {
     subscribeTitle: 'Subscribe in your calendar',
     subscribeIntro: 'Subscribe to this feed once in Apple or Google Calendar — due tasks, absences, daycare closures and the meal plan then show up automatically on your phone.',
     subscribeCopy: 'Copy link',
-    subscribeCopied: 'Copied!',
+    subscribeCopied: 'Copied',
     subscribeNote: 'The link contains your personal access token — do not share it.',
     subscribeIncludeLabel: 'What should it include?',
     subscribeIncludeHint: 'Applies to your own feed only — saved as you tap.',
