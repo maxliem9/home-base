@@ -71,10 +71,18 @@ export function Avatar({ user, size = 28, hueOverride }: { user?: string | null;
 // Typing the key as a literal union (not `string`) keeps the typed-i18next key check
 // happy with the dynamic `t(PRIO[k].labelKey)` lookup.
 type PriorityLabelKey = 'todos.priorityLow' | 'todos.priorityMedium' | 'todos.priorityHigh'
-export const PRIO: Record<TodoPriority, { labelKey: PriorityLabelKey; hue: number }> = {
+// LOW has no hue: it reads as a quiet neutral (ink-3) instead of a third accent colour.
+export const PRIO: Record<TodoPriority, { labelKey: PriorityLabelKey; hue: number | null }> = {
   HIGH: { labelKey: 'todos.priorityHigh', hue: 32 },
   MEDIUM: { labelKey: 'todos.priorityMedium', hue: 75 },
-  LOW: { labelKey: 'todos.priorityLow', hue: 200 },
+  LOW: { labelKey: 'todos.priorityLow', hue: null },
+}
+
+// Ink colour for a priority (LOW has no hue → quiet neutral). Use this instead of
+// interpolating PRIO[k].hue so a null hue never yields invalid CSS.
+export const prioColor = (k: TodoPriority): string => {
+  const hue = PRIO[k].hue
+  return hue === null ? 'var(--ink-3)' : `oklch(0.6 0.13 ${hue})`
 }
 
 export function PriorityDot({ priority, withLabel = false }: { priority?: TodoPriority; withLabel?: boolean }) {
@@ -82,7 +90,7 @@ export function PriorityDot({ priority, withLabel = false }: { priority?: TodoPr
   if (!priority) return null
   const p = PRIO[priority]
   return (
-    <span className="hb-prio" style={{ color: `oklch(0.6 0.13 ${p.hue})` }}>
+    <span className="hb-prio" style={{ color: prioColor(priority) }}>
       <span className="hb-prio__dot" style={{ background: 'currentColor' }} />
       {withLabel && <span>{t(p.labelKey)}</span>}
     </span>

@@ -13,7 +13,7 @@
  *
  * Auth: a JWT carrying {username:"max"} goes into localStorage; the app
  * auto-logs-in from it (no login form) and treats "max" as the current user
- * (greeting "Hallo, Max", "lea" as the partner). Dark variants emulate
+ * ("max" logged in, "lea" as the partner). Dark variants emulate
  * prefers-color-scheme: dark — the default theme is 'system', which resolves to
  * the dark token set.
  *

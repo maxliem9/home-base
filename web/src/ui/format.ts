@@ -166,9 +166,16 @@ export function dayGroupLabel(isoStr: string): string {
   return dayMonth(d)
 }
 
-/** "Sonntag, 8. Juni" (de) / "Sunday, Jun 8" (en) — long weekday + day + month, dashboard eyebrow. */
+/** "Sonntag, 8. Juni" (de) / "Sunday, Jun 8" (en) — long weekday + day + month. */
 export function todayLabel(d: Date = new Date()): string {
   return `${wdLong(d.getDay())}, ${dayMonth(d)}`
+}
+
+/** "Sonntag, 13.12." (de) / "Sunday, 12/13" (en) — compact numeric date, dashboard title. */
+export function weekdayNumericDate(d: Date = new Date()): string {
+  const day = d.getDate()
+  const month = d.getMonth() + 1
+  return `${wdLong(d.getDay())}, ${isEn() ? `${month}/${day}` : `${day}.${month}.`}`
 }
 
 /** Monday-based start of the week containing `date`. */

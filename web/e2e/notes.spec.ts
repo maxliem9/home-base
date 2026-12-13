@@ -1044,9 +1044,9 @@ test.describe('Notes', () => {
     expect(olStyle.listStyleType).toBe('decimal')
     expect(olStyle.display).not.toBe('flex')
 
-    // and the per-item vertical rhythm is preserved (the old flex `gap: 5px` → li margins)
+    // and the per-item vertical rhythm is preserved (the old flex `gap: 5px` → li margins, 4px grid)
     const liMargin = await ul.locator('li').nth(1).evaluate((el) => getComputedStyle(el).marginTop)
-    expect(liMargin).toBe('5px')
+    expect(liMargin).toBe('4px')
   })
 })
 

@@ -13,6 +13,7 @@ import {
   parseLocaleNumber,
   relTime,
   todayLabel,
+  weekdayNumericDate,
   userMeta,
   usernameFromToken,
   weekKey,
@@ -356,6 +357,7 @@ describe('locale-aware output (English)', () => {
     expect(fmtDurationShort(3900)).toBe('1 h 5 min')
     expect(fmtDurationShort(720)).toBe('12 min')
     expect(todayLabel(new Date('2026-06-15T12:00:00Z'))).toBe('Monday, Jun 15')
+    expect(weekdayNumericDate(new Date('2026-06-15T12:00:00Z'))).toBe('Monday, 6/15')
     expect(dayGroupLabel('2026-06-15T08:00:00Z')).toBe('Today')
     expect(weekLabel('2026-06-15T12:00:00Z').label).toBe('This week')
   })

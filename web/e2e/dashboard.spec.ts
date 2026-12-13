@@ -259,13 +259,11 @@ test.describe('Dashboard (Heute)', () => {
     await expect(page.getByText('Kein Timer läuft')).toBeVisible()
   })
 
-  // The personalized greeting (#78): the page title is "{greeting}, {meName}." —
-  // meName comes from the JWT username, so with TOKEN_MAX it reads "Max". The
-  // greeting word is time-of-day dependent (and the e2e suite runs in the
-  // machine TZ, unlike the TZ=UTC unit tests), so assert the name part only.
-  test('greets the logged-in user by name', async ({ page }) => {
+  // The page title names the context — today's date — instead of a greeting (unslop pass;
+  // replaces the #78 "{greeting}, {meName}." title).
+  test('titles the dashboard with today\'s date', async ({ page }) => {
     await openDashboard(page, new MockApi(), undefined, TOKEN_MAX)
-    await expect(page.locator('.hb-pagehead h1')).toHaveText(/(Guten Morgen|Hallo|Guten Abend|Gute Nacht), Max\.$/)
+    await expect(page.locator('.hb-pagehead h1')).toHaveText(/^(Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Samstag|Sonntag), \d{1,2}\.\d{1,2}\.$/)
   })
 
   // The stat tiles deep-link into the matching cross-list todos view (#255/#256).

@@ -61,7 +61,7 @@ Chromium-Browser von Playwright.
   2, Locale `de-DE`, Zeitzone `Europe/Berlin` und den Server.
 - Auth: ein JWT mit `{username:"max"}` landet in `localStorage`; die App
   loggt sich daraus automatisch ein (kein Login-Formular) und behandelt „max" als
-  aktuellen Nutzer (Begrüßung „Hallo, Max", „Lea" als Partner).
+  aktuellen Nutzer („Lea" als Partner).
 - Dunkel-Varianten kommen über `prefers-color-scheme: dark` (Default-Theme ist
   `system`, das auf das dunkle Token-Set auflöst).
 - Die Uhr ist auf einen festen Zeitpunkt gepinnt, damit „heute/morgen"-Buckets
