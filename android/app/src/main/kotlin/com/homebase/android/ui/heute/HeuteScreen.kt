@@ -138,7 +138,7 @@ fun HeuteScreen(
             // Page title names the context — today's date — instead of a greeting (unslop pass,
             // mirrors the web dashboard).
             Text(
-                Format.longWeekdayDate(),
+                Format.weekdayNumericDate(),
                 style = HbType.pageTitle,
                 color = Hb.ink,
                 modifier = Modifier.padding(horizontal = 20.dp).padding(top = 4.dp, bottom = 20.dp),

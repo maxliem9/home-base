@@ -58,12 +58,19 @@ object Format {
     // Absolute date formatting
     // -----------------------------------------------------------------------
 
-    /** "Mittwoch, 3. Juni" / "Wednesday, 3 June" — the dashboard eyebrow for [date]. */
+    /** "Mittwoch, 3. Juni" / "Wednesday, 3 June" — the long date of [date]. */
     fun longWeekdayDate(date: LocalDate = LocalDate.now(), locale: Locale = Locale.getDefault()): String {
         val weekday = date.dayOfWeek.getDisplayName(TextStyle.FULL, locale)
         val month = date.month.getDisplayName(TextStyle.FULL, locale)
         return if (isEn(locale)) "$weekday, ${date.dayOfMonth} $month"
         else "$weekday, ${date.dayOfMonth}. $month"
+    }
+
+    /** "Mittwoch, 3.6." / "Wednesday, 6/3" — the compact numeric date of the dashboard title. */
+    fun weekdayNumericDate(date: LocalDate = LocalDate.now(), locale: Locale = Locale.getDefault()): String {
+        val weekday = date.dayOfWeek.getDisplayName(TextStyle.FULL, locale)
+        return if (isEn(locale)) "$weekday, ${date.monthValue}/${date.dayOfMonth}"
+        else "$weekday, ${date.dayOfMonth}.${date.monthValue}."
     }
 
     /** "3. Juni" / "3 June" (current year) or with the year appended (other years). */

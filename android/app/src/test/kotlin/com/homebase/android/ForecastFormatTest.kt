@@ -68,6 +68,13 @@ class ForecastFormatTest {
     }
 
     @Test
+    fun `weekdayNumericDate follows the given locale`() {
+        assertEquals("Sonntag, 14.6.", Format.weekdayNumericDate(sunday, Locale.GERMAN))
+        assertEquals("Sunday, 6/14", Format.weekdayNumericDate(sunday, Locale.ENGLISH))
+        assertEquals("Sonntag, 13.12.", Format.weekdayNumericDate(LocalDate.of(2026, 12, 13), Locale.GERMAN))
+    }
+
+    @Test
     fun `shortDate follows the given locale`() {
         // current-year date → no year suffix; the day/month order and month name localize
         val thisYear = LocalDate.now().withMonth(6).withDayOfMonth(3)
