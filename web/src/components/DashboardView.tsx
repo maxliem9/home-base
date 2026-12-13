@@ -7,7 +7,7 @@ import { useWebSocket } from '../hooks/useWebSocket'
 import { useErrorToast } from '../ui/ErrorToast'
 import { Icon } from '../ui/Icon'
 import { Avatar, Badge, Button, Card, Checkbox, ConfirmDialog, EmptyState, IconButton, PageHead, PriorityDot } from '../ui/primitives'
-import { clockTime, dueLabel, fmtClock, fmtDurationShort, localDateIso, todayLabel, userMeta, usernameFromToken } from '../ui/format'
+import { clockTime, dueLabel, fmtClock, fmtDurationShort, localDateIso, userMeta, weekdayNumericDate, usernameFromToken } from '../ui/format'
 import type { TodosFocus } from './TodosView'
 import { liveSecondsSinceSnapshot, worktargetFigures } from './worktarget'
 
@@ -263,7 +263,7 @@ export function DashboardView({ token, onLogout, onNavigate, onOpenTodos }: Dash
 
   return (
     <div className="hb-page">
-      <PageHead title={todayLabel()} />
+      <PageHead title={weekdayNumericDate()} />
 
       <div className="hb-quickadd" style={{ marginBottom: 24 }}>
         <Icon name="inbox" size={18} stroke={1.5} style={{ color: 'var(--ink-3)' }} />

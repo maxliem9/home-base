@@ -263,7 +263,7 @@ test.describe('Dashboard (Heute)', () => {
   // replaces the #78 "{greeting}, {meName}." title).
   test('titles the dashboard with today\'s date', async ({ page }) => {
     await openDashboard(page, new MockApi(), undefined, TOKEN_MAX)
-    await expect(page.locator('.hb-pagehead h1')).toHaveText(/^(Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Samstag|Sonntag), \d{1,2}\. \S+$/)
+    await expect(page.locator('.hb-pagehead h1')).toHaveText(/^(Montag|Dienstag|Mittwoch|Donnerstag|Freitag|Samstag|Sonntag), \d{1,2}\.\d{1,2}\.$/)
   })
 
   // The stat tiles deep-link into the matching cross-list todos view (#255/#256).
