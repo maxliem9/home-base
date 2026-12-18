@@ -969,35 +969,13 @@ class ShoppingViewModel(
             restored.await()
             if (!flushMutex.tryLock()) return@launch
             try {
-                // Adds first: a queued check on a not-yet-created item must wait for its create.
-                if (!flushAdds()) return@launch
-                // Re-pick entries until every one present was attempted once, so a toggle enqueued
-                // while this pass runs (its own flush() lost the tryLock) is still sent now.
-                val attempted = mutableSetOf<String>()
-                while (true) {
-                    val (id, intent) = queue.entries.entries.firstOrNull { it.key !in attempted }?.toPair() ?: break
-                    attempted += id
-                    val result = repository.updateItem(id, UpdateShoppingItemRequest(checked = intent.checked))
-                    val updated = result.getOrNull()
-                    if (updated != null) {
-                        markReachable()
-                        // Don't let a now-stale response overwrite a newer toggle made while in flight:
-                        // the optimistic state already reflects the newer intent.
-                        if (queue[id] == intent) {
-                            _uiState.update { s ->
-                                s.copy(items = s.items.map { if (it.id == updated.id) updated else it })
-                            }
-                        }
-                        dequeueIfUnchanged(id, intent)
-                    } else {
-                        val e = result.exceptionOrNull() ?: RuntimeException()
-                        noteFailure(e)
-                        when (classifyFlush(e)) {
-                            FlushDecision.KEEP_RETRY -> break // offline / transient — stop, retry later
-                            FlushDecision.DROP_TERMINAL -> dequeueIfUnchanged(id, intent)
-                        }
-                    }
-                }
+                // Repeat while an add arrived during the pass (its own flush() lost the tryLock), so it
+                // goes out now instead of waiting for the backstop.
+                do {
+                    val addsOk = flushAdds()
+                    if (!addsOk && _uiState.value.serverUnreachable) break // nothing will get through
+                    flushChecks()
+                } while (addsOk && adds.isNotEmpty())
             } finally {
                 flushMutex.unlock()
             }
@@ -1005,12 +983,49 @@ class ShoppingViewModel(
     }
 
     /**
+     * Send the queued check-offs. Checks on items whose create is still queued wait for it (a PUT
+     * would 404); every other check goes out even if one add is stuck on a 5xx.
+     */
+    private suspend fun flushChecks() {
+        // Re-pick entries until every one present was attempted once, so a toggle enqueued
+        // while this pass runs (its own flush() lost the tryLock) is still sent now.
+        val attempted = mutableSetOf<String>()
+        while (true) {
+            val (id, intent) = queue.entries.entries
+                .firstOrNull { e -> e.key !in attempted && adds.none { it.id == e.key } }?.toPair() ?: break
+            attempted += id
+            val result = repository.updateItem(id, UpdateShoppingItemRequest(checked = intent.checked))
+            val updated = result.getOrNull()
+            if (updated != null) {
+                markReachable()
+                // Don't let a now-stale response overwrite a newer toggle made while in flight:
+                // the optimistic state already reflects the newer intent.
+                if (queue[id] == intent) {
+                    _uiState.update { s ->
+                        s.copy(items = s.items.map { if (it.id == updated.id) updated else it })
+                    }
+                }
+                dequeueIfUnchanged(id, intent)
+            } else {
+                val e = result.exceptionOrNull() ?: RuntimeException()
+                noteFailure(e)
+                when (classifyFlush(e)) {
+                    FlushDecision.KEEP_RETRY -> break // offline / transient — stop, retry later
+                    FlushDecision.DROP_TERMINAL -> dequeueIfUnchanged(id, intent)
+                }
+            }
+        }
+    }
+
+    /**
      * Send the queued adds, oldest first. Returns false when the pass must stop (server unreachable or
-     * transient failure) — the entries stay queued for the next trigger. A terminal 4xx (e.g. the
-     * target list was deleted meanwhile) drops the add and surfaces the error.
+     * transient failure) — the entries stay queued for the next trigger. A terminal 4xx whose target
+     * list was deleted meanwhile re-files the add into the first remaining (or a new default) list
+     * instead of losing it; any other terminal 4xx drops it and surfaces the error.
      */
     private suspend fun flushAdds(): Boolean {
         val attempted = mutableSetOf<String>()
+        val refiled = mutableSetOf<String>()
         while (true) {
             val add = adds.firstOrNull { it.id !in attempted } ?: return true
             attempted += add.id
@@ -1023,13 +1038,29 @@ class ShoppingViewModel(
             val created = result.getOrNull()
             if (created != null) {
                 markReachable()
-                // Same id as the optimistic row → replaced in place, no duplicate. A check toggled
-                // while it was pending keeps winning (upsertItemFromServer).
+                val current = adds.firstOrNull { it.id == add.id }
+                if (current == null) {
+                    // Deleted while the POST was in flight: its DELETE may have hit the server first
+                    // (404), so delete again now that the item exists — don't resurrect the row.
+                    repository.deleteItem(created.id)
+                    continue
+                }
+                dequeueAdds(listOf(add.id))
                 // An older backend ignores the client id and mints its own: drop the optimistic row
                 // so the item isn't shown twice.
                 if (created.id != add.id) _uiState.update { s -> s.copy(items = s.items.filter { it.id != add.id }) }
-                upsertItemFromServer(created)
-                dequeueAdds(listOf(add.id))
+                if (current.name != add.name || current.quantity != add.quantity) {
+                    // Edited while the POST was in flight: keep the edit locally and send it as a PUT.
+                    upsertItemFromServer(created.copy(name = current.name, quantity = current.quantity))
+                    repository.updateItem(
+                        created.id,
+                        UpdateShoppingItemRequest(name = current.name, quantity = current.quantity.orEmpty()),
+                    ).onSuccess { upsertItemFromServer(it) }
+                } else {
+                    // Same id as the optimistic row → replaced in place, no duplicate. A check toggled
+                    // while it was pending keeps winning (upsertItemFromServer).
+                    upsertItemFromServer(created)
+                }
                 continue
             }
             val e = result.exceptionOrNull() ?: RuntimeException()
@@ -1037,12 +1068,33 @@ class ShoppingViewModel(
             when (classifyFlush(e)) {
                 FlushDecision.KEEP_RETRY -> return false
                 FlushDecision.DROP_TERMINAL -> {
+                    // Most likely cause: the target list was deleted while we were offline (missed
+                    // ListDeleted frame). Check, and if so re-file into another list and retry once.
+                    val lists = repository.getLists().getOrNull()
+                    if (add.id !in refiled && lists != null && lists.none { it.id == listId }) {
+                        _uiState.update { s -> s.copy(lists = lists) }
+                        refileAdds(listOf(add.id))
+                        refiled += add.id
+                        attempted -= add.id
+                        continue
+                    }
                     dequeueAdds(listOf(add.id))
                     dequeue(add.id)
                     _uiState.update { s -> s.copy(items = s.items.filter { it.id != add.id }, error = errorText(e)) }
                 }
             }
         }
+    }
+
+    /**
+     * Detach queued adds from their (deleted) list: listId = null, so the next flush files them into
+     * the active/first list (or a new default list). The rows stay visible via the list-less safety net.
+     */
+    private fun refileAdds(ids: Collection<String>) {
+        if (ids.isEmpty()) return
+        adds = adds.map { if (it.id in ids) it.copy(listId = null) else it }
+        persistAddsAndReflect()
+        _uiState.update { s -> s.copy(items = s.items.map { if (it.id in ids) it.copy(listId = null) else it }) }
     }
 
     private fun dequeueAdds(ids: Collection<String>) {
@@ -1122,7 +1174,8 @@ class ShoppingViewModel(
         viewModelScope.launch {
             repository.incomingEvents.collect { event ->
                 when (event) {
-                    is ShoppingWebSocketClient.WsEvent.ItemCreated -> upsertItem(event.item)
+                    // pending-aware: a check toggled on a still-queued add must not flicker back
+                    is ShoppingWebSocketClient.WsEvent.ItemCreated -> upsertItemFromServer(event.item)
                     is ShoppingWebSocketClient.WsEvent.ItemUpdated -> upsertItemFromServer(event.item)
                     is ShoppingWebSocketClient.WsEvent.ItemDeleted -> {
                         _uiState.update { s -> s.copy(items = s.items.filter { it.id != event.item.id }) }
@@ -1133,10 +1186,18 @@ class ShoppingViewModel(
                     is ShoppingWebSocketClient.WsEvent.ListUpdated -> upsertList(event.list)
                     is ShoppingWebSocketClient.WsEvent.ListDeleted -> {
                         val goneList = event.list.id
-                        val orphanIds = _uiState.value.items.filter { it.listId == goneList }.map { it.id }
-                        _uiState.update { s -> s.copy(lists = s.lists.filter { it.id != goneList }, items = s.items.filter { it.listId != goneList }) }
+                        // Our not-yet-sent adds were never part of that list on the server: keep them
+                        // and re-file them instead of losing them with the list.
+                        val queuedAddIds = adds.filter { it.listId == goneList }.map { it.id }.toSet()
+                        val orphanIds = _uiState.value.items.filter { it.listId == goneList && it.id !in queuedAddIds }.map { it.id }
+                        _uiState.update { s ->
+                            s.copy(
+                                lists = s.lists.filter { it.id != goneList },
+                                items = s.items.filter { it.listId != goneList || it.id in queuedAddIds },
+                            )
+                        }
                         dequeueAll(orphanIds) // queued checks for items on a deleted list can't land
-                        dequeueAdds(orphanIds)
+                        refileAdds(queuedAddIds)
                     }
                     // Any template create/update/delete → refetch the whole set (web parity, #215).
                     is ShoppingWebSocketClient.WsEvent.TemplateChanged -> loadTemplates()

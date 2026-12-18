@@ -1745,11 +1745,151 @@ class ShoppingViewModelTest {
         assertFalse(vm.uiState.value.serverUnreachable)
     }
 
+    private fun http(code: Int) = retrofit2.HttpException(retrofit2.Response.error<Any>(code, "{}".toResponseBody(null)))
+
     @Test
     fun `an HTTP error does not count as unreachable`() = vmTest {
-        coEvery { repository.getItems() } returns Result.failure(RuntimeException("boom"))
+        coEvery { repository.getItems() } returns Result.failure(http(503))
         val vm = createVm()
         advanceUntilIdle()
         assertFalse(vm.uiState.value.serverUnreachable)
+    }
+
+    @Test
+    fun `a queued add whose list was deleted meanwhile is re-filed into the remaining list`() = vmTest {
+        coEvery { repository.getLists() } returns Result.success(listOf(list(id = "L1"), list(id = "L2")))
+        coEvery { repository.getItems() } returns Result.success(emptyList())
+        coEvery { repository.createItem(any(), any(), any(), any()) } returns offline()
+        val vm = createVm()
+        advanceUntilIdle()
+        vm.addItem("Brot") // into active list L1
+        runCurrent()
+
+        // Back online: L1 was deleted by the partner while we were offline (missed WS frame).
+        coEvery { repository.getLists() } returns Result.success(listOf(list(id = "L2")))
+        coEvery { repository.createItem("Brot", "L1", null, "c1") } returns Result.failure(http(400))
+        val created = item(id = "c1", name = "Brot").copy(listId = "L2")
+        coEvery { repository.createItem("Brot", "L2", null, "c1") } returns Result.success(created)
+        coEvery { repository.getItems() } returns Result.success(listOf(created))
+        vm.retryPending()
+        advanceUntilIdle()
+
+        assertEquals(listOf("L2"), vm.uiState.value.items.map { it.listId })
+        assertFalse(vm.uiState.value.isPending("c1"))
+        assertNull(vm.uiState.value.error)
+    }
+
+    @Test
+    fun `a WS ListDeleted keeps queued adds of that list and re-files them`() = vmTest {
+        coEvery { repository.getLists() } returns Result.success(listOf(list(id = "L1"), list(id = "L2")))
+        coEvery { repository.getItems() } returns Result.success(emptyList())
+        coEvery { repository.createItem(any(), any(), any(), any()) } returns offline()
+        val vm = createVm()
+        advanceUntilIdle()
+        vm.addItem("Brot")
+        runCurrent()
+
+        wsEvents.emit(ShoppingWebSocketClient.WsEvent.ListDeleted(list(id = "L1")))
+        runCurrent()
+
+        val shown = vm.uiState.value.items.single()
+        assertEquals("c1", shown.id)
+        assertNull(shown.listId)
+        assertNull(addStore.data.single().listId)
+        assertEquals(listOf("c1"), vm.uiState.value.visibleItems.map { it.id }) // first list surfaces it
+    }
+
+    @Test
+    fun `an edit made while the add's POST is in flight is kept and sent as a PUT`() = vmTest {
+        coEvery { repository.getLists() } returns Result.success(listOf(list(id = "L1")))
+        coEvery { repository.getItems() } returns Result.success(emptyList())
+        val gate = CompletableDeferred<Unit>()
+        coEvery { repository.createItem("Brot", "L1", null, "c1") } coAnswers {
+            gate.await()
+            Result.success(item(id = "c1", name = "Brot").copy(listId = "L1"))
+        }
+        coEvery { repository.updateItem("c1", any()) } answers {
+            val req = secondArg<UpdateShoppingItemRequest>()
+            Result.success(item(id = "c1", name = req.name!!).copy(listId = "L1", quantity = req.quantity?.ifBlank { null }))
+        }
+        val vm = createVm()
+        advanceUntilIdle()
+        vm.addItem("Brot")
+        runCurrent() // POST in flight
+
+        vm.updateItemDetails(vm.uiState.value.items.single(), "Vollkornbrot", "2", "", null)
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        coVerify { repository.updateItem("c1", match { it.name == "Vollkornbrot" && it.quantity == "2" }) }
+        assertEquals("Vollkornbrot", vm.uiState.value.items.single().name)
+        assertFalse(vm.uiState.value.isPending("c1"))
+    }
+
+    @Test
+    fun `a delete made while the add's POST is in flight is not undone by the create response`() = vmTest {
+        coEvery { repository.getLists() } returns Result.success(listOf(list(id = "L1")))
+        coEvery { repository.getItems() } returns Result.success(emptyList())
+        val gate = CompletableDeferred<Unit>()
+        coEvery { repository.createItem("Brot", "L1", null, "c1") } coAnswers {
+            gate.await()
+            Result.success(item(id = "c1", name = "Brot").copy(listId = "L1"))
+        }
+        coEvery { repository.deleteItem("c1") } returns Result.success(Unit)
+        val vm = createVm()
+        advanceUntilIdle()
+        vm.addItem("Brot")
+        runCurrent()
+
+        vm.deleteItem("c1")
+        gate.complete(Unit)
+        advanceUntilIdle()
+
+        assertTrue(vm.uiState.value.items.isEmpty())
+        coVerify(exactly = 2) { repository.deleteItem("c1") } // best-effort one + the post-create one
+    }
+
+    @Test
+    fun `an add made while a check-off is being sent goes out in the same pass`() = vmTest {
+        coEvery { repository.getLists() } returns Result.success(listOf(list(id = "L1")))
+        coEvery { repository.getItems() } returns Result.success(listOf(item(id = "1").copy(listId = "L1")))
+        val gate = CompletableDeferred<Unit>()
+        coEvery { repository.updateItem("1", any()) } coAnswers {
+            gate.await()
+            Result.success(item(id = "1", checked = true).copy(listId = "L1"))
+        }
+        coEvery { repository.createItem("Brot", "L1", null, "c1") } returns
+            Result.success(item(id = "c1", name = "Brot").copy(listId = "L1"))
+        val vm = createVm()
+        advanceUntilIdle()
+        vm.toggleChecked(vm.uiState.value.items.single())
+        runCurrent() // check PUT in flight, holds the flush lock
+
+        vm.addItem("Brot") // its own flush() loses the tryLock
+        runCurrent()
+        gate.complete(Unit)
+        runCurrent()
+
+        coVerify(exactly = 1) { repository.createItem("Brot", "L1", null, "c1") }
+        assertFalse(vm.uiState.value.isPending("c1"))
+    }
+
+    @Test
+    fun `an add stuck on a 5xx does not hold back check-offs of existing items`() = vmTest {
+        coEvery { repository.getLists() } returns Result.success(listOf(list(id = "L1")))
+        coEvery { repository.getItems() } returns Result.success(listOf(item(id = "1").copy(listId = "L1")))
+        coEvery { repository.createItem(any(), any(), any(), any()) } returns Result.failure(http(503))
+        coEvery { repository.updateItem("1", any()) } returns Result.success(item(id = "1", checked = true).copy(listId = "L1"))
+        val vm = createVm()
+        advanceUntilIdle()
+        vm.addItem("Brot")
+        runCurrent()
+
+        vm.toggleChecked(vm.uiState.value.items.first { it.id == "1" })
+        runCurrent()
+
+        coVerify { repository.updateItem("1", match { it.checked == true }) }
+        assertFalse(vm.uiState.value.isPending("1"))
+        assertTrue(vm.uiState.value.isPending("c1"))
     }
 }

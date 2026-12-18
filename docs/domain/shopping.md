@@ -26,8 +26,11 @@ Item wartet auf dessen Create); Trigger wie oben (WS-Reconnect, Netz verfügbar,
 über „Erneut versuchen"). **Keine Duplikate:** der Client erzeugt die Item-UUID und schickt sie als
 `id` im POST; das Backend behandelt einen Replay mit bekannter id idempotent (200 + gespeicherte
 Zeile, kein zweiter Insert/Broadcast). Ein Sync, der die id schon kennt (POST kam an, Antwort ging
-verloren), räumt den Queue-Eintrag ab. Ein terminaler 4xx (z. B. Liste inzwischen gelöscht) verwirft
-den Eintrag und zeigt den Fehler. Ohne Liste wird offline listenlos gequeued; der Flush legt dann
+verloren), räumt den Queue-Eintrag ab. Wurde die Ziel-Liste inzwischen gelöscht (terminaler 4xx bzw.
+WS-`ListDeleted`), wird der Eintrag in die erste verbleibende Liste umgehängt statt verworfen; jeder
+andere terminale 4xx verwirft ihn. Edit/Löschen während des laufenden POSTs gehen nicht verloren
+(Edit → Folge-PUT, Löschen → DELETE nach dem Create). Bekannte Grenze: kam der POST an, ging die
+Antwort verloren und löscht der Partner das Item vor dem Retry, legt der Retry es neu an (keine Tombstones). Ohne Liste wird offline listenlos gequeued; der Flush legt dann
 zuerst die Default-Liste an (#181).
 **Verbindungs-Banner:** `serverUnreachable` wird bei Transportfehlern (IOException — kein HTTP-Status)
 gesetzt und bei der nächsten durchgekommenen Anfrage bzw. WS-Reconnect gelöscht. Der Screen zeigt dann
