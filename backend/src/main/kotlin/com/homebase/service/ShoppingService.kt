@@ -328,7 +328,8 @@ class ShoppingService {
     }
 
     sealed interface CreateItemResult {
-        data class Ok(val item: ShoppingItemDto) : CreateItemResult
+        /** [replayed] = the client id already existed → nothing inserted, no broadcast needed. */
+        data class Ok(val item: ShoppingItemDto, val replayed: Boolean = false) : CreateItemResult
         data class Invalid(val error: ErrorResponse) : CreateItemResult
     }
 
@@ -336,13 +337,21 @@ class ShoppingService {
      * Caller has ensured [name] is non-blank. An unknown [listId] yields Invalid → 400 (mirroring the
      * pre-service route, which returned the NOT_FOUND-coded body with a 400 status here — unlike the
      * batch endpoint, which 404s; both behaviours are preserved).
+     *
+     * [clientId] (optional) is a client-generated id from an offline add queue: if a row with that id
+     * already exists the call is an idempotent replay and returns it unchanged (`replayed = true`) —
+     * the retry of an add whose response was lost must not create a duplicate.
      */
-    suspend fun createItem(name: String, listId: UUID?, quantity: String?, username: String): CreateItemResult {
+    suspend fun createItem(name: String, listId: UUID?, quantity: String?, username: String, clientId: UUID? = null): CreateItemResult {
         val item = dbQuery {
+            if (clientId != null) {
+                ShoppingItemsTable.selectAll().where { ShoppingItemsTable.id eq clientId }.singleOrNull()
+                    ?.let { return@dbQuery CreateItemResult.Ok(it.toDto(), replayed = true) }
+            }
             if (listId != null && ShoppingListsTable.selectAll().where { ShoppingListsTable.id eq listId }.empty()) {
                 return@dbQuery ShoppingService.CreateItemResult.Invalid(ErrorResponse("NOT_FOUND", "List not found"))
             }
-            val id = UUID.randomUUID()
+            val id = clientId ?: UUID.randomUUID()
             val (resolvedCategory, resolvedIcon) = resolveForItem(name, ShoppingCatalog.loadRulesForList(listId), ShoppingCatalog.liveKeysForList(listId), ShoppingCatalog.statsScopeFor(listId)) // #412/#501: the item's list scope
             ShoppingItemsTable.insert {
                 it[ShoppingItemsTable.id] = id
@@ -357,7 +366,7 @@ class ShoppingService {
             }
             CreateItemResult.Ok(ShoppingItemsTable.selectAll().where { ShoppingItemsTable.id eq id }.single().toDto())
         }
-        if (item is CreateItemResult.Invalid) return item
+        if (item is CreateItemResult.Invalid || (item as CreateItemResult.Ok).replayed) return item
         recordUsages(listOf(name), listId) // best-effort tally in a separate tx (never rolls back the item)
         return item
     }

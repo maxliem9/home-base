@@ -234,9 +234,17 @@ fun Route.shoppingRoutes() {
                 call.respond(HttpStatusCode.BadRequest, ErrorResponse("INVALID_ID", "listId must be a valid UUID"))
                 return@post
             }
-            when (val r = service.createItem(req.name, listId, req.quantity, username)) {
+            val clientId = req.id?.takeIf { it.isNotBlank() }?.let { runCatching { UUID.fromString(it) }.getOrNull() }
+            if (req.id != null && req.id.isNotBlank() && clientId == null) {
+                call.respond(HttpStatusCode.BadRequest, ErrorResponse("INVALID_ID", "id must be a valid UUID"))
+                return@post
+            }
+            when (val r = service.createItem(req.name, listId, req.quantity, username, clientId)) {
                 is ShoppingService.CreateItemResult.Invalid -> call.respond(HttpStatusCode.BadRequest, r.error)
-                is ShoppingService.CreateItemResult.Ok -> {
+                // Idempotent replay of an offline-queued add: already stored + broadcast the first time.
+                is ShoppingService.CreateItemResult.Ok -> if (r.replayed) {
+                    call.respond(HttpStatusCode.OK, r.item)
+                } else {
                     broadcastItem("SHOPPING_CREATED", r.item)
                     call.respond(HttpStatusCode.Created, r.item)
                 }

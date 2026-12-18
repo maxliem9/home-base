@@ -25,6 +25,7 @@
     <string name="action_apply">Übernehmen</string>
     <string name="action_yes">Ja</string>
     <string name="action_now">Jetzt</string>
+    <string name="action_retry_short">Erneut versuchen</string>
     <string name="action_export">Exportieren</string>
     <string name="common_field_name">Name</string>
     <string name="common_field_title">Titel</string>
@@ -278,8 +279,15 @@
     <string name="shopping_add_item_title">Artikel</string>
     <string name="shopping_item_name_placeholder">z. B. Tomaten</string>
     <plurals name="shopping_sync_banner">
-        <item quantity="one">1 Abhakung wird synchronisiert …</item>
-        <item quantity="other">%1$d Abhakungen werden synchronisiert …</item>
+        <item quantity="one">1 Änderung wird synchronisiert …</item>
+        <item quantity="other">%1$d Änderungen werden synchronisiert …</item>
+    </plurals>
+    <!-- Connection banner: server unreachable (e.g. VPN off), entries are kept locally -->
+    <string name="shopping_offline_title">Keine Verbindung zum Server – Einträge werden lokal gespeichert</string>
+    <string name="shopping_offline_hint">Vielleicht ist das VPN (z. B. Tailscale) aus. Sobald die Verbindung steht, wird alles synchronisiert.</string>
+    <plurals name="shopping_offline_pending">
+        <item quantity="one">1 Änderung wartet. Vielleicht ist das VPN (z. B. Tailscale) aus.</item>
+        <item quantity="other">%1$d Änderungen warten. Vielleicht ist das VPN (z. B. Tailscale) aus.</item>
     </plurals>
     <!-- Shopping templates (Vorlagen, #215) -->
     <string name="shopping_templates_title">Vorlagen</string>
