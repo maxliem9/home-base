@@ -292,7 +292,11 @@ data class CreateShoppingItemRequest(
     val listId: String? = null,
     // Optional free-text quantity set at add time (#445); the web quick-add splits "200 g Mehl" into
     // name "Mehl" + quantity "200 g". Blank = unset.
-    val quantity: String? = null
+    val quantity: String? = null,
+    // Optional client-generated item UUID (offline add queue). Makes the POST idempotent: a replay
+    // with an id that already exists returns the stored item instead of inserting a duplicate, so a
+    // client can safely retry an add whose response it never saw. null = server picks the id.
+    val id: String? = null
 )
 
 @Serializable

@@ -6,6 +6,7 @@ import com.homebase.android.data.shopping.FlushDecision
 import com.homebase.android.data.shopping.PendingCheck
 import com.homebase.android.data.shopping.PendingQueue
 import com.homebase.android.data.shopping.classifyFlush
+import com.homebase.android.data.shopping.isServerUnreachable
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
@@ -22,6 +23,23 @@ class ShoppingSyncLogicTest {
 
     private fun http(code: Int): HttpException =
         HttpException(Response.error<Any>(code, "".toResponseBody("application/json".toMediaType())))
+
+    // --- isServerUnreachable (connection banner) ---------------------------------------------
+
+    @Test
+    fun `transport failures mean the server is unreachable`() {
+        assertTrue(isServerUnreachable(IOException("no route")))
+        assertTrue(isServerUnreachable(ApiException(AppError.NETWORK, java.net.UnknownHostException("nas"))))
+        assertTrue(isServerUnreachable(java.net.SocketTimeoutException("timeout")))
+    }
+
+    @Test
+    fun `an HTTP answer or a parse error is not unreachable`() {
+        assertFalse(isServerUnreachable(http(500)))
+        assertFalse(isServerUnreachable(ApiException(AppError.GENERIC, http(404))))
+        assertFalse(isServerUnreachable(ApiException(AppError.GENERIC, com.squareup.moshi.JsonDataException("bad"))))
+        assertFalse(isServerUnreachable(RuntimeException("boom")))
+    }
 
     // --- classifyFlush ---------------------------------------------------------------------
 

@@ -39,8 +39,8 @@ class ShoppingRepository(
     suspend fun getSuggestions(listId: String? = null): Result<List<ShoppingSuggestion>> =
         apiCatching { api.getShoppingSuggestions(listId) }
 
-    suspend fun createItem(name: String, listId: String?, quantity: String? = null): Result<ShoppingItemDto> =
-        apiCatching { api.createShoppingItem(CreateShoppingItemRequest(name, listId, quantity)) }
+    suspend fun createItem(name: String, listId: String?, quantity: String? = null, id: String? = null): Result<ShoppingItemDto> =
+        apiCatching { api.createShoppingItem(CreateShoppingItemRequest(name, listId, quantity, id)) }
 
     suspend fun batchAdd(listId: String?, lines: List<ShoppingLineInput>): Result<BatchAddShoppingResponse> =
         apiCatching { api.batchAddShoppingItems(BatchAddShoppingRequest(listId, lines)) }

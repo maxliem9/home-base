@@ -16,7 +16,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelStore
 import com.homebase.android.data.cache.SnapshotStore
+import com.homebase.android.data.shopping.PendingAdd
 import com.homebase.android.data.shopping.PendingCheck
+import com.homebase.android.data.shopping.ShoppingPendingAddStore
 import com.homebase.android.data.shopping.ShoppingClock
 import com.homebase.android.data.shopping.ShoppingPendingStore
 import com.homebase.android.data.shopping.ShoppingSnapshot
@@ -24,6 +26,7 @@ import com.homebase.android.data.websocket.ShoppingWebSocketClient
 import com.homebase.android.ui.shopping.BUILTIN_CATEGORIES
 import com.homebase.android.ui.shopping.ShoppingViewModel
 import io.mockk.coEvery
+import okhttp3.ResponseBody.Companion.toResponseBody
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
@@ -85,6 +88,8 @@ class ShoppingViewModelTest {
         Dispatchers.setMain(testDispatcher)
         repository = mockk(relaxed = true)
         store = FakeStore()
+        addStore = FakeAddStore()
+        idSeq = 0
         nowMs = 1_000L
         every { repository.incomingEvents } returns wsEvents
         // Capture the reconnect callback the VM registers (#269) so tests can fire it.
@@ -122,6 +127,17 @@ class ShoppingViewModelTest {
         }
     }
 
+    /** In-memory [ShoppingPendingAddStore] standing in for the SharedPreferences-backed offline add queue. */
+    private class FakeAddStore(var data: List<PendingAdd> = emptyList()) : ShoppingPendingAddStore {
+        override suspend fun load(): List<PendingAdd> = data
+        override suspend fun save(pending: List<PendingAdd>) { data = pending }
+    }
+
+    private var addStore = FakeAddStore()
+
+    // Deterministic client ids for offline adds: c1, c2, …
+    private var idSeq = 0
+
     private fun createVm(
         networkAvailable: kotlinx.coroutines.flow.Flow<Unit> = emptyFlow(),
         snapshotStore: SnapshotStore<ShoppingSnapshot>? = null,
@@ -137,6 +153,8 @@ class ShoppingViewModelTest {
                 // Large interval so the backstop loop never fires inside advanceUntilIdle().
                 flushIntervalMs = 10_000_000L,
                 snapshotStore = snapshotStore,
+                pendingAddStore = addStore,
+                newItemId = { "c${++idSeq}" },
             ) as T
         }
         return ViewModelProvider(vmStore, factory)[ShoppingViewModel::class.java]
@@ -183,7 +201,7 @@ class ShoppingViewModelTest {
         coEvery { repository.getItems() } returns Result.success(emptyList())
         coEvery { repository.getLists() } returns Result.success(listOf(list(id = "L1")))
         val created = item(id = "2", name = "Brot")
-        coEvery { repository.createItem("Brot", "L1") } returns Result.success(created)
+        coEvery { repository.createItem("Brot", "L1", any(), any()) } returns Result.success(created)
 
         val vm = createVm()
         advanceUntilIdle()
@@ -199,7 +217,7 @@ class ShoppingViewModelTest {
     fun `addItem files into the active list`() = vmTest {
         coEvery { repository.getItems() } returns Result.success(emptyList())
         coEvery { repository.getLists() } returns Result.success(listOf(list(id = "L1")))
-        coEvery { repository.createItem("Brot", "L1") } returns Result.success(item(id = "2", name = "Brot"))
+        coEvery { repository.createItem("Brot", "L1", any(), any()) } returns Result.success(item(id = "2", name = "Brot"))
 
         val vm = createVm()
         advanceUntilIdle()
@@ -207,7 +225,7 @@ class ShoppingViewModelTest {
         vm.addItem("Brot")
         advanceUntilIdle()
 
-        coVerify { repository.createItem("Brot", "L1") }
+        coVerify { repository.createItem("Brot", "L1", any(), any()) }
     }
 
     // --- Lists-first: no list-less items (#181) --------------------------------------------
@@ -218,7 +236,7 @@ class ShoppingViewModelTest {
         coEvery { repository.getLists() } returns Result.success(emptyList())
         val defaultList = list(id = "new-list", name = "Einkaufsliste")
         coEvery { repository.createList("Einkaufsliste") } returns Result.success(defaultList)
-        coEvery { repository.createItem("Brot", "new-list") } returns Result.success(
+        coEvery { repository.createItem("Brot", "new-list", any(), any()) } returns Result.success(
             item(id = "2", name = "Brot").copy(listId = "new-list"),
         )
 
@@ -230,15 +248,15 @@ class ShoppingViewModelTest {
 
         // A default list was created and the item is filed under it — never list-less.
         coVerify { repository.createList("Einkaufsliste") }
-        coVerify { repository.createItem("Brot", "new-list") }
-        coVerify(exactly = 0) { repository.createItem(any(), null) }
+        coVerify { repository.createItem("Brot", "new-list", any(), any()) }
+        coVerify(exactly = 0) { repository.createItem(any(), null, any(), any()) }
         assertEquals("new-list", vm.uiState.value.activeListId)
         assertEquals(1, vm.uiState.value.lists.size)
         assertEquals("new-list", vm.uiState.value.items.single().listId)
     }
 
     @Test
-    fun `addItem with no lists does not create a list-less item when list creation fails`() = vmTest {
+    fun `addItem with no lists keeps the item queued when list creation fails`() = vmTest {
         coEvery { repository.getItems() } returns Result.success(emptyList())
         coEvery { repository.getLists() } returns Result.success(emptyList())
         coEvery { repository.createList("Einkaufsliste") } returns Result.failure(RuntimeException("boom"))
@@ -247,11 +265,13 @@ class ShoppingViewModelTest {
         advanceUntilIdle()
 
         vm.addItem("Brot")
-        advanceUntilIdle()
+        runCurrent()
 
-        // List creation failed → the add is skipped rather than producing a list-less item.
-        coVerify(exactly = 0) { repository.createItem(any(), any()) }
-        assertTrue(vm.uiState.value.items.isEmpty())
+        // List creation failed → no list-less POST; the item is kept, pending, and retried later.
+        coVerify(exactly = 0) { repository.createItem(any(), any(), any(), any()) }
+        val shown = vm.uiState.value.items.single()
+        assertEquals("Brot", shown.name)
+        assertTrue(vm.uiState.value.isPending(shown.id))
         assertEquals("boom", vm.uiState.value.error)
     }
 
@@ -270,7 +290,7 @@ class ShoppingViewModelTest {
             gate.await()
             Result.success(list(id = "new-list-$n", name = "Einkaufsliste"))
         }
-        coEvery { repository.createItem(any(), any()) } coAnswers {
+        coEvery { repository.createItem(any(), any(), any(), any()) } coAnswers {
             val name = firstArg<String>()
             val listId = secondArg<String>()
             Result.success(item(id = "item-$name", name = name).copy(listId = listId))
@@ -295,7 +315,7 @@ class ShoppingViewModelTest {
         assertEquals(2, vm.uiState.value.items.size)
         val listIds = vm.uiState.value.items.map { it.listId }.toSet()
         assertEquals(setOf("new-list-1"), listIds)
-        coVerify(exactly = 0) { repository.createItem(any(), null) }
+        coVerify(exactly = 0) { repository.createItem(any(), null, any(), any()) }
     }
 
     // --- Named createList double-submit guard (#191) ---------------------------------------
@@ -482,7 +502,7 @@ class ShoppingViewModelTest {
         vm.addItem("   ")
         advanceUntilIdle()
 
-        coVerify(exactly = 0) { repository.createItem(any(), any()) }
+        coVerify(exactly = 0) { repository.createItem(any(), any(), any(), any()) }
         assertTrue(vm.uiState.value.items.isEmpty())
     }
 
@@ -1464,7 +1484,7 @@ class ShoppingViewModelTest {
     fun `an optimistic add is mirrored into the cache`() = vmTest {
         coEvery { repository.getLists() } returns Result.success(listOf(list(id = "L1")))
         coEvery { repository.getItems() } returns Result.success(emptyList())
-        coEvery { repository.createItem("Brot", "L1", null) } returns Result.success(item(id = "9", name = "Brot"))
+        coEvery { repository.createItem("Brot", "L1", null, any()) } returns Result.success(item(id = "9", name = "Brot"))
         val cache = FakeSnapshotStore()
 
         val vm = createVm(snapshotStore = cache)
@@ -1488,5 +1508,248 @@ class ShoppingViewModelTest {
 
         assertEquals("cache survives an offline launch", cached.items.map { it.id }, cache.data?.items?.map { it.id })
         assertEquals(cached.lists.map { it.id }, cache.data?.lists?.map { it.id })
+    }
+
+    // --- Offline add queue + connection banner ------------------------------------------------
+
+    private fun offline() = Result.failure<Nothing>(java.io.IOException("Unable to resolve host"))
+
+    @Test
+    fun `an add while the server is unreachable keeps the item, marks it pending and shows the banner`() = vmTest {
+        coEvery { repository.getLists() } returns Result.success(listOf(list(id = "L1")))
+        coEvery { repository.getItems() } returns Result.success(emptyList())
+        coEvery { repository.createItem(any(), any(), any(), any()) } returns offline()
+
+        val vm = createVm()
+        advanceUntilIdle()
+        assertFalse(vm.uiState.value.serverUnreachable)
+
+        vm.addItem("Brot")
+        runCurrent()
+
+        val shown = vm.uiState.value.items.single()
+        assertEquals("c1", shown.id)
+        assertEquals("Brot", shown.name)
+        assertEquals("L1", shown.listId)
+        assertTrue(vm.uiState.value.isPending("c1"))
+        assertEquals(1, vm.uiState.value.visiblePendingCount)
+        assertTrue(vm.uiState.value.serverUnreachable)
+        assertNull("offline is not an error toast — the banner covers it", vm.uiState.value.error)
+        assertEquals(listOf("c1"), addStore.data.map { it.id })
+    }
+
+    @Test
+    fun `a WS reconnect sends the queued add with its client id, clears pending and the banner, no duplicate`() = vmTest {
+        coEvery { repository.getLists() } returns Result.success(listOf(list(id = "L1")))
+        coEvery { repository.getItems() } returns Result.success(emptyList())
+        coEvery { repository.createItem(any(), any(), any(), any()) } returns offline()
+
+        val vm = createVm()
+        advanceUntilIdle()
+        vm.addItem("200 g Mehl")
+        runCurrent()
+        assertTrue(vm.uiState.value.serverUnreachable)
+
+        // Server is back; it stores the item under the client id.
+        val created = item(id = "c1", name = "Mehl").copy(listId = "L1", quantity = "200 g")
+        coEvery { repository.createItem("Mehl", "L1", "200 g", "c1") } returns Result.success(created)
+        coEvery { repository.getItems() } returns Result.success(listOf(created))
+        fireWsReconnect()
+        advanceUntilIdle()
+
+        coVerify(exactly = 2) { repository.createItem("Mehl", "L1", "200 g", "c1") }
+        assertEquals(listOf("c1"), vm.uiState.value.items.map { it.id })
+        assertFalse(vm.uiState.value.isPending("c1"))
+        assertFalse(vm.uiState.value.serverUnreachable)
+        assertTrue(addStore.data.isEmpty())
+
+        // The WS echo of our own create upserts by id → still one row.
+        wsEvents.emit(ShoppingWebSocketClient.WsEvent.ItemCreated(created))
+        advanceUntilIdle()
+        assertEquals(1, vm.uiState.value.items.size)
+    }
+
+    @Test
+    fun `a manual retry flushes the queued add`() = vmTest {
+        coEvery { repository.getLists() } returns Result.success(listOf(list(id = "L1")))
+        coEvery { repository.getItems() } returns Result.success(emptyList())
+        coEvery { repository.createItem(any(), any(), any(), any()) } returns offline()
+        val vm = createVm()
+        advanceUntilIdle()
+        vm.addItem("Brot")
+        runCurrent()
+
+        val created = item(id = "c1", name = "Brot").copy(listId = "L1")
+        coEvery { repository.createItem("Brot", "L1", null, "c1") } returns Result.success(created)
+        coEvery { repository.getItems() } returns Result.success(listOf(created))
+        vm.retryPending()
+        advanceUntilIdle()
+
+        assertFalse(vm.uiState.value.isPending("c1"))
+        assertFalse(vm.uiState.value.serverUnreachable)
+    }
+
+    @Test
+    fun `a queued add survives a restart and syncs from the restored queue`() = vmTest {
+        coEvery { repository.getLists() } returns Result.failure(java.io.IOException("offline"))
+        coEvery { repository.getItems() } returns Result.failure(java.io.IOException("offline"))
+        addStore = FakeAddStore(listOf(PendingAdd(id = "old-1", name = "Eier", listId = "L1", createdAt = "2026-12-01T00:00:00Z")))
+        coEvery { repository.createItem(any(), any(), any(), any()) } returns offline()
+
+        val vm = createVm()
+        runCurrent()
+
+        assertEquals(listOf("Eier"), vm.uiState.value.items.map { it.name })
+        assertTrue(vm.uiState.value.isPending("old-1"))
+        assertTrue(vm.uiState.value.serverUnreachable)
+
+        coEvery { repository.getLists() } returns Result.success(listOf(list(id = "L1")))
+        val created = item(id = "old-1", name = "Eier").copy(listId = "L1")
+        coEvery { repository.getItems() } returns Result.success(listOf(created))
+        coEvery { repository.createItem("Eier", "L1", null, "old-1") } returns Result.success(created)
+        fireWsReconnect()
+        advanceUntilIdle()
+
+        assertFalse(vm.uiState.value.isPending("old-1"))
+        assertEquals(listOf("old-1"), vm.uiState.value.items.map { it.id })
+        assertTrue(addStore.data.isEmpty())
+    }
+
+    @Test
+    fun `a restored add merges with the read-cache instead of hiding it`() = vmTest {
+        coEvery { repository.getLists() } returns Result.failure(java.io.IOException("offline"))
+        coEvery { repository.getItems() } returns Result.failure(java.io.IOException("offline"))
+        coEvery { repository.createItem(any(), any(), any(), any()) } returns offline()
+        addStore = FakeAddStore(listOf(PendingAdd(id = "old-1", name = "Eier", listId = "L1", createdAt = "2026-12-01T00:00:00Z")))
+        val cache = FakeSnapshotStore(ShoppingSnapshot(lists = listOf(list(id = "L1")), items = listOf(item(id = "1").copy(listId = "L1"))))
+
+        val vm = createVm(snapshotStore = cache)
+        runCurrent()
+
+        assertEquals(setOf("old-1", "1"), vm.uiState.value.items.map { it.id }.toSet())
+    }
+
+    @Test
+    fun `a background sync while an add is queued keeps the pending item`() = vmTest {
+        coEvery { repository.getLists() } returns Result.success(listOf(list(id = "L1")))
+        coEvery { repository.getItems() } returns Result.success(listOf(item(id = "1").copy(listId = "L1")))
+        coEvery { repository.createItem(any(), any(), any(), any()) } returns Result.failure(RuntimeException("flaky"))
+        val vm = createVm()
+        advanceUntilIdle()
+        vm.addItem("Brot")
+        runCurrent()
+
+        vm.refresh() // server list does not know c1 yet
+        runCurrent()
+
+        assertEquals(setOf("1", "c1"), vm.uiState.value.items.map { it.id }.toSet())
+        assertTrue(vm.uiState.value.isPending("c1"))
+    }
+
+    @Test
+    fun `an add whose POST landed but whose response was lost is dequeued by the next sync`() = vmTest {
+        coEvery { repository.getLists() } returns Result.success(listOf(list(id = "L1")))
+        coEvery { repository.getItems() } returns Result.success(emptyList())
+        coEvery { repository.createItem(any(), any(), any(), any()) } returns Result.failure(java.net.SocketTimeoutException("timeout"))
+        val vm = createVm()
+        advanceUntilIdle()
+        vm.addItem("Brot")
+        runCurrent()
+
+        // The server did store it under the client id.
+        coEvery { repository.getItems() } returns Result.success(listOf(item(id = "c1", name = "Brot").copy(listId = "L1")))
+        vm.refresh()
+        runCurrent()
+
+        assertFalse(vm.uiState.value.isPending("c1"))
+        assertEquals(1, vm.uiState.value.items.size)
+        assertTrue(addStore.data.isEmpty())
+    }
+
+    @Test
+    fun `checking a still-queued add sends the create first and keeps the check`() = vmTest {
+        coEvery { repository.getLists() } returns Result.success(listOf(list(id = "L1")))
+        coEvery { repository.getItems() } returns Result.success(emptyList())
+        coEvery { repository.createItem(any(), any(), any(), any()) } returns offline()
+        coEvery { repository.updateItem(any(), any()) } returns offline()
+        val vm = createVm()
+        advanceUntilIdle()
+        vm.addItem("Brot")
+        runCurrent()
+        vm.toggleChecked(vm.uiState.value.items.single())
+        runCurrent()
+        coVerify(exactly = 0) { repository.updateItem(any(), any()) } // create still failing → check waits
+
+        val created = item(id = "c1", name = "Brot").copy(listId = "L1")
+        coEvery { repository.createItem("Brot", "L1", null, "c1") } returns Result.success(created)
+        coEvery { repository.updateItem("c1", any()) } returns Result.success(created.copy(checked = true))
+        coEvery { repository.getItems() } returns Result.success(listOf(created.copy(checked = true)))
+        vm.retryPending()
+        runCurrent()
+
+        coVerify { repository.updateItem("c1", match { it.checked == true }) }
+        assertTrue(vm.uiState.value.items.single().checked)
+        assertFalse(vm.uiState.value.isPending("c1"))
+    }
+
+    @Test
+    fun `deleting a queued add drops it without ever creating it`() = vmTest {
+        coEvery { repository.getLists() } returns Result.success(listOf(list(id = "L1")))
+        coEvery { repository.getItems() } returns Result.success(emptyList())
+        coEvery { repository.createItem(any(), any(), any(), any()) } returns offline()
+        val vm = createVm()
+        advanceUntilIdle()
+        vm.addItem("Brot")
+        runCurrent()
+
+        vm.deleteItem("c1")
+        advanceUntilIdle() // queue now empty → backstop exits
+
+        assertTrue(vm.uiState.value.items.isEmpty())
+        assertTrue(addStore.data.isEmpty())
+        coVerify(exactly = 1) { repository.createItem(any(), any(), any(), any()) } // only the first offline try
+    }
+
+    @Test
+    fun `a terminal 4xx on a queued add drops it and surfaces the error`() = vmTest {
+        coEvery { repository.getLists() } returns Result.success(listOf(list(id = "L1")))
+        coEvery { repository.getItems() } returns Result.success(emptyList())
+        val http400 = retrofit2.HttpException(
+            retrofit2.Response.error<Any>(400, "{}".toResponseBody(null)),
+        )
+        coEvery { repository.createItem(any(), any(), any(), any()) } returns Result.failure(http400)
+        val vm = createVm()
+        advanceUntilIdle()
+
+        vm.addItem("Brot")
+        advanceUntilIdle()
+
+        assertTrue(vm.uiState.value.items.isEmpty())
+        assertFalse(vm.uiState.value.isPending("c1"))
+        assertNotNull(vm.uiState.value.error)
+        assertFalse("the server answered → not unreachable", vm.uiState.value.serverUnreachable)
+    }
+
+    @Test
+    fun `the connection banner appears on an unreachable load and clears on a successful sync`() = vmTest {
+        coEvery { repository.getLists() } returns Result.failure(java.io.IOException("offline"))
+        coEvery { repository.getItems() } returns Result.failure(java.io.IOException("offline"))
+        val vm = createVm()
+        advanceUntilIdle()
+        assertTrue(vm.uiState.value.serverUnreachable)
+
+        coEvery { repository.getLists() } returns Result.success(emptyList())
+        coEvery { repository.getItems() } returns Result.success(emptyList())
+        vm.refresh()
+        advanceUntilIdle()
+        assertFalse(vm.uiState.value.serverUnreachable)
+    }
+
+    @Test
+    fun `an HTTP error does not count as unreachable`() = vmTest {
+        coEvery { repository.getItems() } returns Result.failure(RuntimeException("boom"))
+        val vm = createVm()
+        advanceUntilIdle()
+        assertFalse(vm.uiState.value.serverUnreachable)
     }
 }

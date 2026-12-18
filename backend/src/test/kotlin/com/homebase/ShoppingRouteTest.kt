@@ -63,6 +63,47 @@ class ShoppingRouteTest {
     }
 
     @Test
+    fun `POST shopping with a client id is idempotent - a replay returns the stored item, no duplicate`() = testApplication {
+        configureTestApplication()
+        val token = loginAndGetToken()
+        val clientId = "7f1c2e9a-5b8d-4c3e-9a10-2b6f4d8e1c55"
+
+        val first = client.post("/api/v1/shopping") {
+            bearerAuth(token)
+            contentType(ContentType.Application.Json)
+            setBody("""{"name":"Milch","id":"$clientId"}""")
+        }
+        assertEquals(HttpStatusCode.Created, first.status)
+        assertEquals(clientId, Json.parseToJsonElement(first.bodyAsText()).jsonObject["id"]?.jsonPrimitive?.content)
+
+        // Offline queue retry whose first response was lost: same id again → 200 with the stored row.
+        val replay = client.post("/api/v1/shopping") {
+            bearerAuth(token)
+            contentType(ContentType.Application.Json)
+            setBody("""{"name":"Milch","id":"$clientId"}""")
+        }
+        assertEquals(HttpStatusCode.OK, replay.status)
+        assertEquals(clientId, Json.parseToJsonElement(replay.bodyAsText()).jsonObject["id"]?.jsonPrimitive?.content)
+
+        val all = Json.parseToJsonElement(client.get("/api/v1/shopping") { bearerAuth(token) }.bodyAsText()).jsonArray
+        assertEquals(1, all.size)
+    }
+
+    @Test
+    fun `POST shopping with a malformed client id returns 400`() = testApplication {
+        configureTestApplication()
+        val token = loginAndGetToken()
+
+        val response = client.post("/api/v1/shopping") {
+            bearerAuth(token)
+            contentType(ContentType.Application.Json)
+            setBody("""{"name":"Milch","id":"not-a-uuid"}""")
+        }
+
+        assertEquals(HttpStatusCode.BadRequest, response.status)
+    }
+
+    @Test
     fun `POST shopping with blank name returns 400`() = testApplication {
         configureTestApplication()
         val token = loginAndGetToken()

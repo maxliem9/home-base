@@ -19,6 +19,7 @@
     <string name="action_apply">Apply</string>
     <string name="action_yes">Yes</string>
     <string name="action_now">Now</string>
+    <string name="action_retry_short">Retry</string>
     <string name="action_export">Export</string>
     <string name="common_field_name">Name</string>
     <string name="common_field_title">Title</string>
@@ -266,8 +267,14 @@
     <string name="shopping_add_item_title">Item</string>
     <string name="shopping_item_name_placeholder">e.g. Tomatoes</string>
     <plurals name="shopping_sync_banner">
-        <item quantity="one">Syncing 1 check-off …</item>
-        <item quantity="other">Syncing %1$d check-offs …</item>
+        <item quantity="one">Syncing 1 change …</item>
+        <item quantity="other">Syncing %1$d changes …</item>
+    </plurals>
+    <string name="shopping_offline_title">Can\'t reach the server – entries are saved on this device</string>
+    <string name="shopping_offline_hint">Your VPN (e.g. Tailscale) may be off. Everything syncs once the connection is back.</string>
+    <plurals name="shopping_offline_pending">
+        <item quantity="one">1 change waiting. Your VPN (e.g. Tailscale) may be off.</item>
+        <item quantity="other">%1$d changes waiting. Your VPN (e.g. Tailscale) may be off.</item>
     </plurals>
     <!-- Shopping templates (#215) -->
     <string name="shopping_templates_title">Templates</string>

@@ -29,7 +29,9 @@ import com.homebase.android.data.notes.NotesPendingStore
 import com.homebase.android.data.notes.NotesSnapshot
 import com.homebase.android.data.notes.SharedPrefsNotesPendingStore
 import com.homebase.android.data.shopping.ConnectivityObserver
+import com.homebase.android.data.shopping.SharedPrefsShoppingPendingAddStore
 import com.homebase.android.data.shopping.SharedPrefsShoppingPendingStore
+import com.homebase.android.data.shopping.ShoppingPendingAddStore
 import com.homebase.android.data.shopping.ShoppingPendingStore
 import com.homebase.android.data.shopping.ShoppingSnapshot
 import com.homebase.android.data.shopping.ShoppingViewPrefs
@@ -168,6 +170,9 @@ class AppContainer(context: Context) {
 
     /** Durable backing store for the shopping offline check-off queue (issue #170). */
     val shoppingPendingStore: ShoppingPendingStore = SharedPrefsShoppingPendingStore(context, moshi)
+
+    /** Durable backing store for items added while the server was unreachable (offline add queue). */
+    val shoppingPendingAddStore: ShoppingPendingAddStore = SharedPrefsShoppingPendingAddStore(context, moshi)
 
     /**
      * Durable "last-known lists + items" cache for the shopping screen (#517), so a cold start with

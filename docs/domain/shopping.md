@@ -16,6 +16,24 @@ Retry via `ReconnectingWebSocketClient`-onOpen + `ConnectivityManager` + Interva
 Toast-Pfad (kein Queue). Items ohne Liste erzeugt Android nicht mehr (#181: beim ersten Item
 ohne Liste wird automatisch eine Default-Liste angelegt).
 
+**Offline-Hinzufügen (Android):** Vorher schickte `addItem` den POST direkt; ohne Server
+(typisch: Tailscale am Handy aus) landete der Fehler nur in `error`, das der Einkauf-Screen nicht
+rendert — das Item verschwand still. Jetzt erscheint ein neues Item **sofort** (optimistisch, mit
+„nicht synchronisiert"-Marker) und liegt in einer eigenen durablen Add-Queue
+(`ShoppingPendingAddStore`, Prefs-Datei `homebase_shopping_pending_adds`, geordnet). Derselbe
+`flush()` sendet **erst die Adds, dann die Abhak-PUTs** (ein Haken an einem noch nicht angelegten
+Item wartet auf dessen Create); Trigger wie oben (WS-Reconnect, Netz verfügbar, Backstop, manuell
+über „Erneut versuchen"). **Keine Duplikate:** der Client erzeugt die Item-UUID und schickt sie als
+`id` im POST; das Backend behandelt einen Replay mit bekannter id idempotent (200 + gespeicherte
+Zeile, kein zweiter Insert/Broadcast). Ein Sync, der die id schon kennt (POST kam an, Antwort ging
+verloren), räumt den Queue-Eintrag ab. Ein terminaler 4xx (z. B. Liste inzwischen gelöscht) verwirft
+den Eintrag und zeigt den Fehler. Ohne Liste wird offline listenlos gequeued; der Flush legt dann
+zuerst die Default-Liste an (#181).
+**Verbindungs-Banner:** `serverUnreachable` wird bei Transportfehlern (IOException — kein HTTP-Status)
+gesetzt und bei der nächsten durchgekommenen Anfrage bzw. WS-Reconnect gelöscht. Der Screen zeigt dann
+statt des Sync-Banners „Keine Verbindung zum Server – Einträge werden lokal gespeichert" mit
+VPN-Hinweis. **Web** hat noch keine Add-Queue (stellt bei Fehler nur den Text wieder her) → #681.
+
 > **Android Test-Falle:** Offline-Queue-ViewModel-Tests können unter `advanceUntilIdle`
 > hängen, wenn die Queue am Testende nicht leer ist (der Backstop-Loop dreht virtuelle Zeit
 > endlos). Vorbild `ShoppingViewModelTest`: ViewModelStore+vmTest cancelt den Scope, großes

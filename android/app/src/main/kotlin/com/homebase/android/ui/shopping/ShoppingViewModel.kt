@@ -15,13 +15,16 @@ import com.homebase.android.data.model.UpdateShoppingListRequest
 import com.homebase.android.data.cache.SnapshotStore
 import com.homebase.android.data.repository.ShoppingRepository
 import com.homebase.android.data.shopping.FlushDecision
+import com.homebase.android.data.shopping.PendingAdd
 import com.homebase.android.data.shopping.PendingCheck
 import com.homebase.android.data.shopping.PendingQueue
 import com.homebase.android.data.shopping.ShoppingClock
+import com.homebase.android.data.shopping.ShoppingPendingAddStore
 import com.homebase.android.data.shopping.ShoppingPendingStore
 import com.homebase.android.data.shopping.ShoppingSnapshot
 import com.homebase.android.data.shopping.ShoppingViewPrefs
 import com.homebase.android.data.shopping.classifyFlush
+import com.homebase.android.data.shopping.isServerUnreachable
 import com.homebase.android.data.websocket.ShoppingWebSocketClient
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Job
@@ -36,6 +39,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import java.util.UUID
 
 data class ShoppingUiState(
     val lists: List<ShoppingListDto> = emptyList(),
@@ -74,6 +78,14 @@ data class ShoppingUiState(
     val manageSheetOpen: Boolean = false,
     /** List vs. tile rendering (#446); persisted across launches, tiles by default (web parity). */
     val tileView: Boolean = true,
+    /** Ids of items added while the server was unreachable and not yet confirmed (offline add queue). */
+    val pendingAddIds: Set<String> = emptySet(),
+    /**
+     * True while the last request failed because the server could not be reached at all (no route /
+     * timeout — e.g. VPN/Tailscale off). Drives the connection banner; cleared by the next request
+     * that gets through (WS reconnect, sync, flush).
+     */
+    val serverUnreachable: Boolean = false,
 ) {
     val activeList: ShoppingListDto? get() = lists.firstOrNull { it.id == activeListId } ?: lists.firstOrNull()
 
@@ -95,10 +107,10 @@ data class ShoppingUiState(
     /** Count of open (unchecked) items across all lists — used for the drawer badge. */
     val openCount: Int get() = items.count { !it.checked }
 
-    /** Not-yet-synced check-offs among the items currently on screen (drives the sync banner). */
-    val visiblePendingCount: Int get() = visibleItems.count { it.id in pendingIds }
+    /** Not-yet-synced check-offs and adds among the items currently on screen (drives the sync banner). */
+    val visiblePendingCount: Int get() = visibleItems.count { isPending(it.id) }
 
-    fun isPending(id: String): Boolean = id in pendingIds
+    fun isPending(id: String): Boolean = id in pendingIds || id in pendingAddIds
 }
 
 /**
@@ -131,6 +143,13 @@ class ShoppingViewModel(
     // Resolves a repository AppError (carried by ApiException) to localized text via strings.xml (#558).
     // Default keeps the raw exception message (for tests); MainActivity injects the Context-backed one.
     private val errorText: (Throwable) -> String? = { it.message },
+    /**
+     * Durable queue for items added while the server is unreachable. null in tests that don't
+     * exercise durability → the queue still works, just in memory.
+     */
+    private val pendingAddStore: ShoppingPendingAddStore? = null,
+    /** Client-side id for a new item (sent with the POST so a retry is idempotent server-side). */
+    private val newItemId: () -> String = { UUID.randomUUID().toString() },
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ShoppingUiState(isLoading = true))
@@ -142,6 +161,16 @@ class ShoppingViewModel(
      * it must not run on the main thread). Live toggles win over the restore — see [restored].
      */
     private var queue = PendingQueue()
+
+    /**
+     * Offline add queue, oldest first: items added while the POST could not land. Shown optimistically
+     * (with the pending marker) and sent by [flush] before the queued check-offs, so a check on a
+     * not-yet-created item never races its own create.
+     */
+    private var adds: List<PendingAdd> = emptyList()
+
+    /** Serializes durable writes of [adds], like [persistMutex] for the check queue. */
+    private val persistAddsMutex = Mutex()
 
     /** Serializes flush passes so two triggers can't double-send the same entry. */
     private val flushMutex = Mutex()
@@ -207,6 +236,16 @@ class ShoppingViewModel(
         // finishes already lives in `queue`; we merge the restored entries *under* it so a live
         // toggle (newer) is never clobbered, then flush + arm the backstop.
         viewModelScope.launch {
+            val persistedAdds = pendingAddStore?.load().orEmpty()
+            if (persistedAdds.isNotEmpty()) {
+                // Adds made during the restore are newer → keep them after the restored ones.
+                adds = persistedAdds.filter { p -> adds.none { it.id == p.id } } + adds
+                _uiState.update { s ->
+                    val missing = persistedAdds.filter { p -> s.items.none { it.id == p.id } }.map { it.toOptimisticItem() }
+                    s.copy(items = missing + s.items)
+                }
+                persistAddsAndReflect()
+            }
             val persisted = pendingStore.load()
             if (persisted.isNotEmpty()) {
                 queue = PendingQueue(persisted + queue.entries) // live (later) entries override restored
@@ -244,7 +283,9 @@ class ShoppingViewModel(
                     if (hasServerData) s
                     else s.copy(
                         lists = s.lists.ifEmpty { cached.lists },
-                        items = s.items.ifEmpty { cached.items },
+                        // Before any server data, s.items can only hold optimistic local rows (a
+                        // restored offline add) — merge the cache under them rather than skipping it.
+                        items = s.items + cached.items.filter { c -> s.items.none { it.id == c.id } },
                         isLoading = false,
                         error = null,
                     )
@@ -286,11 +327,16 @@ class ShoppingViewModel(
         val itemsResult = repository.getItems()
         val error = listsResult.exceptionOrNull()?.let(errorText) ?: itemsResult.exceptionOrNull()?.let(errorText)
         if (error != null) {
+            noteFailure(listsResult.exceptionOrNull() ?: itemsResult.exceptionOrNull())
             if (surfaceError) _uiState.update { it.copy(error = error) }
             return
         }
+        markReachable()
         hasServerData = true // a successful fetch landed → the durable-cache seed must not clobber it (#517)
         val serverItems = itemsResult.getOrDefault(emptyList())
+        // A queued add the server already has (its POST landed but the response was lost) is done.
+        val landedAdds = adds.filter { a -> serverItems.any { it.id == a.id } }.map { it.id }
+        if (landedAdds.isNotEmpty()) dequeueAdds(landedAdds)
         _uiState.update { state ->
             val merged = serverItems.map { server ->
                 // A pending local check wins over the server's checked state (see upsertItemFromServer).
@@ -300,7 +346,7 @@ class ShoppingViewModel(
             }
             state.copy(
                 lists = listsResult.getOrDefault(state.lists),
-                items = merged,
+                items = keepPendingAdds(merged, state.items),
                 error = if (surfaceError) null else state.error,
             )
         }
@@ -321,10 +367,15 @@ class ShoppingViewModel(
         val lists = repository.getLists()
         val items = repository.getItems()
         val error = lists.exceptionOrNull()?.let(errorText) ?: items.exceptionOrNull()?.let(errorText)
-        if (error == null) hasServerData = true
+        if (error == null) {
+            hasServerData = true
+            markReachable()
+        } else {
+            noteFailure(lists.exceptionOrNull() ?: items.exceptionOrNull())
+        }
         _uiState.update { state ->
             val nextLists = lists.getOrDefault(state.lists)
-            val nextItems = items.getOrDefault(state.items)
+            val nextItems = items.getOrNull()?.let { keepPendingAdds(it, state.items) } ?: state.items
             state.copy(
                 lists = nextLists,
                 items = nextItems,
@@ -354,7 +405,8 @@ class ShoppingViewModel(
     private suspend fun migrateListlessItems() {
         val state = _uiState.value
         val targetId = state.lists.firstOrNull()?.id ?: return // no list yet → nothing to adopt into
-        val orphans = state.items.filter { it.listId == null }
+        // A not-yet-created offline add isn't a server row yet — its own flush files it into a list.
+        val orphans = state.items.filter { it.listId == null && adds.none { a -> a.id == it.id } }
         if (orphans.isEmpty()) return
         for (orphan in orphans) {
             repository.updateItem(orphan.id, UpdateShoppingItemRequest(listId = targetId))
@@ -532,20 +584,33 @@ class ShoppingViewModel(
         viewPrefs?.let { prefs -> viewModelScope.launch { prefs.saveTileView(tiles) } }
     }
 
+    /**
+     * Add an item — offline-safe. The item appears at once (optimistic, with the pending marker) and is
+     * recorded in the durable add queue; [flush] sends the POST with a client-generated id. If the
+     * server can't be reached (VPN/Tailscale off, dead zone) the item stays queued and is retried on
+     * WS reconnect, network-available, the periodic backstop or a manual retry — never silently lost.
+     * The client id makes the retry idempotent server-side, so a lost response can't duplicate it.
+     *
+     * Lists-first like the web (#181): an item always belongs to a list. With no list yet the add is
+     * queued list-less and the flush auto-creates the neutral default list first.
+     */
     fun addItem(name: String) {
         if (name.isBlank()) return
-        viewModelScope.launch {
-            // Lists-first like the web (#181): an item always belongs to a list. If none exists yet,
-            // auto-create a neutral default list and attach the item to it instead of producing a
-            // list-less item. (The web never reaches this branch — it has no add UI without a list.)
-            val listId = _uiState.value.activeList?.id ?: ensureDefaultList() ?: return@launch
-            // Split a leading "<qty> <unit>" off the typed name (#447): "200 g Mehl" → "Mehl" + "200 g".
-            // requireUnit so a bare leading number ("3 Musketiere") is not torn apart on persist.
-            val parts = ShoppingQuantity.splitQuantity(name.trim(), requireUnit = true)
-            repository.createItem(parts.title, listId, parts.detail)
-                .onSuccess { upsertItem(it) }
-                .onFailure { e -> _uiState.update { it.copy(error = errorText(e)) } }
-        }
+        // Split a leading "<qty> <unit>" off the typed name (#447): "200 g Mehl" → "Mehl" + "200 g".
+        // requireUnit so a bare leading number ("3 Musketiere") is not torn apart on persist.
+        val parts = ShoppingQuantity.splitQuantity(name.trim(), requireUnit = true)
+        val add = PendingAdd(
+            id = newItemId(),
+            name = parts.title,
+            quantity = parts.detail,
+            listId = _uiState.value.activeList?.id,
+            createdAt = clock.nowIso(),
+        )
+        upsertItem(add.toOptimisticItem())
+        adds = adds + add
+        persistAddsAndReflect()
+        ensureBackstop()
+        flush()
     }
 
     /**
@@ -557,6 +622,15 @@ class ShoppingViewModel(
     fun updateItemDetails(item: ShoppingItemDto, name: String, quantity: String, note: String, icon: String?) {
         val trimmed = name.trim()
         if (trimmed.isBlank()) return
+        if (adds.any { it.id == item.id }) {
+            // Not on the server yet: fold name + quantity into the queued create instead of a PUT that
+            // would 404. (Note/icon can only be set once the item exists.)
+            val q = quantity.trim().ifBlank { null }
+            adds = adds.map { if (it.id == item.id) it.copy(name = trimmed, quantity = q) else it }
+            persistAddsAndReflect()
+            _uiState.update { s -> s.copy(items = s.items.map { if (it.id == item.id) it.copy(name = trimmed, quantity = q) else it }) }
+            return
+        }
         viewModelScope.launch {
             repository.updateItem(
                 item.id,
@@ -600,6 +674,7 @@ class ShoppingViewModel(
      */
     fun moveItemCategory(item: ShoppingItemDto, category: String) {
         if (item.category == category) return
+        if (adds.any { it.id == item.id }) return // not created yet; the server resolves its category on create
         _uiState.update { s -> s.copy(items = s.items.map { if (it.id == item.id) it.copy(category = category) else it }) }
         viewModelScope.launch {
             repository.updateItem(item.id, UpdateShoppingItemRequest(category = category))
@@ -637,7 +712,11 @@ class ShoppingViewModel(
                         s.copy(lists = lists, activeListId = list.id)
                     }
                 }
-                .onFailure { e -> _uiState.update { it.copy(error = errorText(e)) } }
+                .onFailure { e ->
+                    noteFailure(e)
+                    // Offline is expected here (the add stays queued) — no error, the banner says it.
+                    if (!isServerUnreachable(e)) _uiState.update { it.copy(error = errorText(e)) }
+                }
                 .getOrNull()?.id
         }
     }
@@ -662,6 +741,14 @@ class ShoppingViewModel(
     fun deleteItem(id: String) {
         // A queued check for an item we're deleting can never land — drop it.
         dequeue(id)
+        if (adds.any { it.id == id }) {
+            // Never reached the server (as far as we know): drop the queued create and the row. A
+            // best-effort DELETE covers the rare case where the POST landed but its response was lost.
+            dequeueAdds(listOf(id))
+            _uiState.update { s -> s.copy(items = s.items.filter { it.id != id }) }
+            viewModelScope.launch { repository.deleteItem(id) }
+            return
+        }
         viewModelScope.launch {
             repository.deleteItem(id)
                 .onSuccess { _uiState.update { s -> s.copy(items = s.items.filter { it.id != id }) } }
@@ -828,8 +915,8 @@ class ShoppingViewModel(
 
     fun clearError() = _uiState.update { it.copy(error = null) }
 
-    /** Manual "retry now" from the sync banner. */
-    fun retryPending() = flush()
+    /** Manual "retry now" from the sync/connection banner: reconnect, flush both queues, resync. */
+    fun retryPending() = ensureConnected()
 
     // --- Offline check-off queue ---------------------------------------------------------------
 
@@ -882,12 +969,18 @@ class ShoppingViewModel(
             restored.await()
             if (!flushMutex.tryLock()) return@launch
             try {
-                // Snapshot under the lock; new toggles appending meanwhile are handled by their own
-                // flush() and by the dequeueIfUnchanged guard below.
-                for ((id, intent) in queue.entries) {
+                // Adds first: a queued check on a not-yet-created item must wait for its create.
+                if (!flushAdds()) return@launch
+                // Re-pick entries until every one present was attempted once, so a toggle enqueued
+                // while this pass runs (its own flush() lost the tryLock) is still sent now.
+                val attempted = mutableSetOf<String>()
+                while (true) {
+                    val (id, intent) = queue.entries.entries.firstOrNull { it.key !in attempted }?.toPair() ?: break
+                    attempted += id
                     val result = repository.updateItem(id, UpdateShoppingItemRequest(checked = intent.checked))
                     val updated = result.getOrNull()
                     if (updated != null) {
+                        markReachable()
                         // Don't let a now-stale response overwrite a newer toggle made while in flight:
                         // the optimistic state already reflects the newer intent.
                         if (queue[id] == intent) {
@@ -897,7 +990,9 @@ class ShoppingViewModel(
                         }
                         dequeueIfUnchanged(id, intent)
                     } else {
-                        when (classifyFlush(result.exceptionOrNull() ?: RuntimeException())) {
+                        val e = result.exceptionOrNull() ?: RuntimeException()
+                        noteFailure(e)
+                        when (classifyFlush(e)) {
                             FlushDecision.KEEP_RETRY -> break // offline / transient — stop, retry later
                             FlushDecision.DROP_TERMINAL -> dequeueIfUnchanged(id, intent)
                         }
@@ -906,6 +1001,80 @@ class ShoppingViewModel(
             } finally {
                 flushMutex.unlock()
             }
+        }
+    }
+
+    /**
+     * Send the queued adds, oldest first. Returns false when the pass must stop (server unreachable or
+     * transient failure) — the entries stay queued for the next trigger. A terminal 4xx (e.g. the
+     * target list was deleted meanwhile) drops the add and surfaces the error.
+     */
+    private suspend fun flushAdds(): Boolean {
+        val attempted = mutableSetOf<String>()
+        while (true) {
+            val add = adds.firstOrNull { it.id !in attempted } ?: return true
+            attempted += add.id
+            val listId = add.listId ?: ensureDefaultList()?.also { resolved ->
+                // Pin the resolved list so a retry files it into the same one.
+                adds = adds.map { if (it.id == add.id) it.copy(listId = resolved) else it }
+                persistAddsAndReflect()
+            } ?: return false
+            val result = repository.createItem(add.name, listId, add.quantity, add.id)
+            val created = result.getOrNull()
+            if (created != null) {
+                markReachable()
+                // Same id as the optimistic row → replaced in place, no duplicate. A check toggled
+                // while it was pending keeps winning (upsertItemFromServer).
+                // An older backend ignores the client id and mints its own: drop the optimistic row
+                // so the item isn't shown twice.
+                if (created.id != add.id) _uiState.update { s -> s.copy(items = s.items.filter { it.id != add.id }) }
+                upsertItemFromServer(created)
+                dequeueAdds(listOf(add.id))
+                continue
+            }
+            val e = result.exceptionOrNull() ?: RuntimeException()
+            noteFailure(e)
+            when (classifyFlush(e)) {
+                FlushDecision.KEEP_RETRY -> return false
+                FlushDecision.DROP_TERMINAL -> {
+                    dequeueAdds(listOf(add.id))
+                    dequeue(add.id)
+                    _uiState.update { s -> s.copy(items = s.items.filter { it.id != add.id }, error = errorText(e)) }
+                }
+            }
+        }
+    }
+
+    private fun dequeueAdds(ids: Collection<String>) {
+        val next = adds.filter { it.id !in ids }
+        if (next.size != adds.size) {
+            adds = next
+            persistAddsAndReflect()
+        }
+    }
+
+    /** Mirror the add queue's ids into the UI and persist it off-main (serialized, snapshot first). */
+    private fun persistAddsAndReflect() {
+        val snapshot = adds
+        _uiState.update { it.copy(pendingAddIds = snapshot.map { a -> a.id }.toSet()) }
+        val store = pendingAddStore ?: return
+        viewModelScope.launch { persistAddsMutex.withLock { store.save(snapshot) } }
+    }
+
+    /** Server rows plus any still-queued offline adds from [local] the server doesn't know yet. */
+    private fun keepPendingAdds(server: List<ShoppingItemDto>, local: List<ShoppingItemDto>): List<ShoppingItemDto> {
+        if (adds.isEmpty()) return server
+        val pending = local.filter { l -> adds.any { it.id == l.id } && server.none { it.id == l.id } }
+        return pending + server
+    }
+
+    private fun markReachable() {
+        if (_uiState.value.serverUnreachable) _uiState.update { it.copy(serverUnreachable = false) }
+    }
+
+    private fun noteFailure(e: Throwable?) {
+        if (e != null && isServerUnreachable(e) && !_uiState.value.serverUnreachable) {
+            _uiState.update { it.copy(serverUnreachable = true) }
         }
     }
 
@@ -946,6 +1115,7 @@ class ShoppingViewModel(
         // the refetch pulls in a partner's item/list changes made while our socket was dead, whose
         // WS frames we missed — without it those would stay stale until logout/login.
         repository.setWebSocketOnConnected {
+            markReachable()
             flush()
             viewModelScope.launch { syncFromServer() }
         }
@@ -957,6 +1127,7 @@ class ShoppingViewModel(
                     is ShoppingWebSocketClient.WsEvent.ItemDeleted -> {
                         _uiState.update { s -> s.copy(items = s.items.filter { it.id != event.item.id }) }
                         dequeue(event.item.id) // a queued check for a now-deleted item can never land
+                        dequeueAdds(listOf(event.item.id))
                     }
                     is ShoppingWebSocketClient.WsEvent.ListCreated -> upsertList(event.list)
                     is ShoppingWebSocketClient.WsEvent.ListUpdated -> upsertList(event.list)
@@ -965,6 +1136,7 @@ class ShoppingViewModel(
                         val orphanIds = _uiState.value.items.filter { it.listId == goneList }.map { it.id }
                         _uiState.update { s -> s.copy(lists = s.lists.filter { it.id != goneList }, items = s.items.filter { it.listId != goneList }) }
                         dequeueAll(orphanIds) // queued checks for items on a deleted list can't land
+                        dequeueAdds(orphanIds)
                     }
                     // Any template create/update/delete → refetch the whole set (web parity, #215).
                     is ShoppingWebSocketClient.WsEvent.TemplateChanged -> loadTemplates()
@@ -1012,13 +1184,15 @@ class ShoppingViewModel(
      * socket callback, so poll while the queue is non-empty. The loop exits once the queue drains
      * (and is re-armed on the next [enqueue]), so it never spins when there is nothing to send.
      */
+    private val hasPending: Boolean get() = !queue.isEmpty || adds.isNotEmpty()
+
     private fun ensureBackstop() {
-        if (queue.isEmpty) return
+        if (!hasPending) return
         if (backstopJob?.isActive == true) return
         backstopJob = viewModelScope.launch {
-            while (!queue.isEmpty) {
+            while (hasPending) {
                 delay(flushIntervalMs)
-                if (!queue.isEmpty) flush()
+                if (hasPending) flush()
             }
         }
     }

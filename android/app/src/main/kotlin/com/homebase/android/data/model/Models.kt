@@ -263,6 +263,9 @@ data class CreateShoppingItemRequest(
     val listId: String? = null,
     // Optional free-text quantity set at add time (#447); quick-add splits "200 g Mehl" → "Mehl" + "200 g".
     val quantity: String? = null,
+    // Client-generated item UUID for the offline add queue: the backend treats a replay with a known
+    // id as idempotent (returns the stored row), so a retried add never creates a duplicate.
+    val id: String? = null,
 )
 
 @JsonClass(generateAdapter = true)
