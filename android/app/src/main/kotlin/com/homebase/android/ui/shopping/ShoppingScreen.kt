@@ -168,7 +168,15 @@ fun ShoppingScreen(
 
                 Spacer(Modifier.size(18.dp))
 
-                if (state.visiblePendingCount > 0) {
+                if (state.serverUnreachable) {
+                    // Can't reach the backend (VPN/Tailscale off, no network): say so calmly; adds
+                    // are kept locally and the pending count rides along.
+                    ConnectionBanner(
+                        pendingCount = state.visiblePendingCount,
+                        onRetry = { viewModel.retryPending() },
+                    )
+                    Spacer(Modifier.size(12.dp))
+                } else if (state.visiblePendingCount > 0) {
                     SyncBanner(
                         count = state.visiblePendingCount,
                         onRetry = { viewModel.retryPending() },
@@ -843,6 +851,49 @@ private fun SyncBanner(count: Int, onRetry: () -> Unit) {
         )
         Text(
             stringResource(R.string.action_now),
+            style = HbType.meta.copy(fontWeight = FontWeight.SemiBold),
+            color = Hb.accentInk,
+            modifier = Modifier
+                .clip(HbPill)
+                .clickable { onRetry() }
+                .padding(horizontal = 8.dp, vertical = 4.dp),
+        )
+    }
+}
+
+/**
+ * Shown while the server can't be reached at all. Calm, not an error: entries are stored locally and
+ * sync on their own once the connection is back; the hint names a VPN as one likely cause.
+ */
+@Composable
+private fun ConnectionBanner(pendingCount: Int, onRetry: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(HbRadius)
+            .background(Hb.accentSoft, HbRadius)
+            .padding(horizontal = 14.dp, vertical = 11.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                stringResource(R.string.shopping_offline_title),
+                style = HbType.small.copy(fontWeight = FontWeight.SemiBold),
+                color = Hb.accentInk,
+            )
+            Text(
+                if (pendingCount > 0) {
+                    pluralStringResource(R.plurals.shopping_offline_pending, pendingCount, pendingCount)
+                } else {
+                    stringResource(R.string.shopping_offline_hint)
+                },
+                style = HbType.meta,
+                color = Hb.accentInk,
+            )
+        }
+        Text(
+            stringResource(R.string.action_retry_short),
             style = HbType.meta.copy(fontWeight = FontWeight.SemiBold),
             color = Hb.accentInk,
             modifier = Modifier

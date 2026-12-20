@@ -626,6 +626,7 @@ class MainActivity : AppCompatActivity() {
                 repository = container.shoppingRepository,
                 token = token,
                 pendingStore = container.shoppingPendingStore,
+                pendingAddStore = container.shoppingPendingAddStore,
                 networkAvailable = container.connectivityObserver.onAvailable,
                 viewPrefs = container.shoppingViewPrefs,
                 snapshotStore = container.shoppingSnapshotStore,

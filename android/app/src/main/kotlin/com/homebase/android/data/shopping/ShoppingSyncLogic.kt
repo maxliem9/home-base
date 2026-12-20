@@ -109,3 +109,16 @@ data class PendingQueue(val entries: Map<String, PendingCheck> = emptyMap()) {
     fun dequeueIfUnchanged(id: String, expected: PendingCheck): PendingQueue =
         if (entries[id] == expected) dequeue(id) else this
 }
+
+/**
+ * Did this failure mean "the server could not be reached at all" (no route, DNS, timeout — typically
+ * VPN/Tailscale off or no network)? Drives the "Keine Verbindung zum Server" banner. An HTTP error
+ * (4xx/5xx) means the server answered, so it is *not* unreachable; a parse error isn't either.
+ */
+fun isServerUnreachable(error: Throwable): Boolean {
+    if (error is HttpException || (error as? ApiException)?.cause is HttpException) return false
+    if (error is com.squareup.moshi.JsonDataException || error is com.squareup.moshi.JsonEncodingException) return false
+    val cause = (error as? ApiException)?.cause ?: error
+    if (cause is com.squareup.moshi.JsonDataException || cause is com.squareup.moshi.JsonEncodingException) return false
+    return cause is IOException
+}
